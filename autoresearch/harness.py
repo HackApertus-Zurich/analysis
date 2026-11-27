@@ -13,8 +13,10 @@ the cache location. Usage: uv run python -m autoresearch.harness baselines
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
+import logging
 import re
 import sys
 from pathlib import Path
@@ -31,6 +33,7 @@ from sklearn.preprocessing import StandardScaler
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import relevance as rel  # noqa: E402
 
+log = logging.getLogger(__name__)
 HERE = Path(__file__).resolve().parent
 FEATURES = HERE / "features.yaml"
 LEDGER = HERE / "ledger.tsv"
@@ -72,6 +75,12 @@ def load_pools() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame
     return train, test, target, lab
 
 
+@functools.lru_cache(maxsize=1)
+def target_pool() -> pd.DataFrame:
+    """Gated de/fr target-window rows, loaded once, used for the non-null rule."""
+    return _prep(rel.target_window(rel.load_dataset()))
+
+
 # ----------------------------------------------------------------------------- metrics
 
 
@@ -90,11 +99,13 @@ def recall_at_k(y, s, quarters, ks=(20, 30, 50)) -> dict[str, dict[int, float]]:
     for qu in sorted(set(q)):
         m = q == qu
         yy, ss = y[m], s[m]
-        order = np.argsort(-ss, kind="stable")
         out[qu] = {}
         for k in ks:
             top = max(int(np.ceil(len(yy) * k / 100)), 1)
-            out[qu][k] = float(yy[order[:top]].sum() / max(yy.sum(), 1))
+            cut = np.sort(ss)[::-1][top - 1]
+            above, tie = ss > cut, ss == cut
+            hit = yy[above].sum() + yy[tie].sum() * (top - above.sum()) / tie.sum()
+            out[qu][k] = float(hit / max(yy.sum(), 1))
     return out
 
 
@@ -130,7 +141,7 @@ def oof_scores(X: pd.DataFrame, y, seeds=SEEDS) -> np.ndarray:
 
 
 def cv_pu_auc(X: pd.DataFrame, y) -> float:
-    return float(np.mean([pu_auc(y, o) for o in oof_scores(X, y)]))
+    return pu_auc(y, oof_scores(X, y).mean(0))
 
 
 # ----------------------------------------------------------------------------- features
@@ -186,7 +197,7 @@ def _levels(answer: str) -> list[str] | None:
 
 def compute_feature(f: dict, df: pd.DataFrame) -> pd.DataFrame:
     """Numeric columns for one feature (one-hot for enum answers). Validates the allowlist."""
-    validate_feature(f)
+    validate_feature(f, target_pool())
     if f["kind"] == "field":
         v = df[f["inputs"][0]]
     elif f["kind"] == "regex":
@@ -245,19 +256,26 @@ def acceptance(kept: pd.DataFrame, cand: pd.Series, y, n=N_BOOT) -> dict:
     x = np.asarray(cand, dtype=float) > 0
     fires_pos, share = int((x & (y > 0)).sum()), float(x.mean())
     orr, lo, hi = odds_ratio_ci(x, y, n)
-    max_corr = max((abs(np.corrcoef(cand.to_numpy(dtype=float), kept[c].to_numpy(dtype=float))[0, 1])
-                    for c in kept), default=0.0)
+    corrs = []
+    for c in kept:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            r = abs(np.corrcoef(cand.to_numpy(dtype=float), kept[c].to_numpy(dtype=float))[0, 1])
+        if np.isnan(r):
+            log.warning("constant column in correlation with %s, treated as redundant", c)
+            r = 1.0
+        corrs.append(r)
+    max_corr = max(corrs, default=0.0)
     base = oof_scores(kept, y)
     new = oof_scores(kept.assign(_cand=np.asarray(cand, dtype=float)), y)
     gain, frac = paired_gain(y, base, new, n)
     checks = {"coverage": fires_pos >= 5 and share <= 0.95,
               "enrichment": lo > 1 or hi < 1,
-              "redundancy": bool(np.nan_to_num(max_corr) < 0.7),
+              "redundancy": bool(max_corr < 0.7),
               "gain": frac >= 0.9}
     return {"checks": checks, "accepted": all(checks.values()), "fires_pos": fires_pos, "share": share,
-            "odds_ratio": orr, "or_ci": (lo, hi), "max_corr": float(np.nan_to_num(max_corr)),
-            "pu_auc_before": float(np.mean([pu_auc(y, o) for o in base])),
-            "pu_auc_after": float(np.mean([pu_auc(y, o) for o in new])),
+            "odds_ratio": orr, "or_ci": (lo, hi), "max_corr": float(max_corr),
+            "pu_auc_before": pu_auc(y, base.mean(0)),
+            "pu_auc_after": pu_auc(y, new.mean(0)),
             "gain": gain, "gain_frac_positive": frac}
 
 
@@ -276,10 +294,10 @@ def _b2_matrix(df: pd.DataFrame) -> pd.DataFrame:
     return pd.get_dummies(df[["area"]].assign(outcome=df["outcome"].fillna("unknown")), dtype=float)
 
 
-def _summarize(df: pd.DataFrame, s: np.ndarray, per_repeat: np.ndarray | None = None) -> dict:
+def _summarize(df: pd.DataFrame, s: np.ndarray) -> dict:
     y = df["y"].to_numpy()
     lo, hi = boot_ci(y, s)
-    return {"pu_auc": pu_auc(y, s) if per_repeat is None else float(np.mean([pu_auc(y, o) for o in per_repeat])),
+    return {"pu_auc": pu_auc(y, s),
             "pu_auc_ci95": [lo, hi], "pu_ap": pu_ap(y, s),
             "recall_at_k": recall_at_k(y, s, df["quarter"])}
 
@@ -288,7 +306,7 @@ def baselines_train_cv(train: pd.DataFrame) -> dict:
     out = {"split": "train", "n": len(train), "positives": int(train["y"].sum()),
            "B0": _summarize(train, train["rule_score"].to_numpy())}
     oof = oof_scores(_b2_matrix(train), train["y"])
-    out["B2"] = _summarize(train, oof.mean(0), per_repeat=oof)
+    out["B2"] = _summarize(train, oof.mean(0))
     out["B1"] = "deferred"  # no cached llm judgements for the labeled window
     return out
 

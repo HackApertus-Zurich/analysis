@@ -84,6 +84,7 @@ def test_non_null_rule():
 
 
 def test_compute_regex_enum_and_llm_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr(h, "target_pool", lambda: pd.DataFrame({"full_text": ["t"], "outcome": ["o"]}))
     df = pd.DataFrame({"docket_number": ["a", "b"], "full_text": ["Suva", "x"], "outcome": ["approved", "dismissed"]})
     f = {"id": "F1", "kind": "regex", "inputs": ["full_text"], "pattern": "suva", "answer": "bool"}
     assert h.compute_feature(f, df)["F1"].tolist() == [1.0, 0.0]
@@ -104,3 +105,28 @@ def test_ledger(tmp_path):
     h.append_ledger({"iteration": 2, "feature": "F2", "decision": "keep"}, p)
     lines = p.read_text().splitlines()
     assert len(lines) == 3 and lines[0].startswith("iteration\t")
+
+
+def test_compute_enforces_non_null_on_target(monkeypatch):
+    t = pd.DataFrame({"appealed_court_raw": [None] * 90 + ["x"] * 10, "full_text": ["t"] * 100})
+    monkeypatch.setattr(h, "target_pool", lambda: t)
+    df = pd.DataFrame({"docket_number": ["a"], "appealed_court_raw": ["x"], "full_text": ["t"]})
+    f = {"id": "F1", "kind": "field", "inputs": ["appealed_court_raw"], "answer": "bool"}
+    with pytest.raises(ValueError, match="85%"):
+        h.compute_feature(f, df)
+    with pytest.raises(ValueError, match="85%"):
+        h.build_matrix([f], df)
+    ok = {"id": "F2", "kind": "regex", "inputs": ["full_text"], "pattern": "t"}
+    assert h.compute_feature(ok, df)["F2"].tolist() == [1.0]
+
+
+def test_constant_kept_column_is_redundant():
+    y, good, _ = _toy()
+    kept = pd.DataFrame({"const": np.ones(len(y))})
+    r = h.acceptance(kept, good, y, n=100)
+    assert not r["checks"]["redundancy"] and not r["accepted"]
+
+
+def test_recall_ties_fractional():
+    assert h.recall_at_k([1, 0], [1, 1], ["a", "a"])["a"][50] == 0.5
+    assert h.recall_at_k([1, 0, 0, 0], [1, 1, 1, 1], ["a"] * 4)["a"][50] == 0.5
