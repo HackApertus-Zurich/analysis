@@ -83,3 +83,17 @@ def test_pairs_match_on_area_outcome_language_without_reuse():
     })
     p = {x["positive"]: x for x in pr.build_pairs(tr)}
     assert p["p1"]["negative"] == "n1" and p["p2"]["negative"] == "n2"
+
+
+def test_pairs_relax_constraints_and_record_level():
+    tr = pd.DataFrame({
+        "docket_number": ["p1", "p2", "n1", "n2"],
+        "y": [1, 1, 0, 0],
+        "area": ["accident"] * 4,
+        "outcome": ["approved", "approved", "approved", "dismissed"],
+        "language": ["de", "fr", "de", "de"],
+        "full_text": ["unfall rente suva", "accident rente suva", "unfall rente", "unfall suva"],
+    })
+    p = {x["positive"]: x for x in pr.build_pairs(tr)}
+    assert (p["p1"]["negative"], p["p1"]["level"]) == ("n1", 0)
+    assert p["p2"]["negative"] == "n2" and p["p2"]["level"] == 3

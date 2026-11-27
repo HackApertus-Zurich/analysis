@@ -1,40 +1,50 @@
-{"positive": "4A_106/2025", "negative": "4A_193/2025", "cosine": 0.4526}
-{"positive": "8C_145/2025", "negative": "8C_126/2025", "cosine": 0.5483}
-{"positive": "8C_154/2025", "negative": "8C_221/2025", "cosine": 0.4192}
-{"positive": "8C_172/2025", "negative": "8C_60/2025", "cosine": 0.5244}
-{"positive": "8C_177/2025", "negative": "8C_173/2025", "cosine": 0.4093}
-{"positive": "8C_178/2025", "negative": "8C_66/2025", "cosine": 0.4134}
-{"positive": "8C_179/2025", "negative": "8C_138/2025", "cosine": 0.4831}
-{"positive": "8C_180/2025", "negative": "8C_204/2025", "cosine": 0.364}
-{"positive": "8C_184/2025", "negative": "8C_652/2024", "cosine": 0.4663}
-{"positive": "8C_185/2025", "negative": "9C_214/2025", "cosine": 0.4133}
-{"positive": "8C_21/2025", "negative": "8C_423/2025", "cosine": 0.4026}
-{"positive": "8C_224/2025", "negative": "8C_679/2024", "cosine": 0.3664}
-{"positive": "8C_241/2025", "negative": "8C_743/2024", "cosine": 0.3694}
-{"positive": "8C_275/2025", "negative": "8C_747/2024", "cosine": 0.3618}
-{"positive": "8C_313/2024", "negative": "8C_302/2025", "cosine": 0.4809}
-{"positive": "8C_318/2025", "negative": "8C_337/2025", "cosine": 0.4307}
-{"positive": "8C_366/2024", "negative": "8C_34/2025", "cosine": 0.2884}
-{"positive": "8C_398/2025", "negative": "8C_65/2025", "cosine": 0.3216}
-{"positive": "8C_44/2025", "negative": "8C_153/2025", "cosine": 0.3973}
-{"positive": "8C_455/2025", "negative": "8C_467/2025", "cosine": 0.5309}
-{"positive": "8C_458/2025", "negative": "8C_729/2024", "cosine": 0.2667}
-{"positive": "8C_498/2024", "negative": "8C_551/2024", "cosine": 0.423}
-{"positive": "8C_531/2025", "negative": "9C_343/2025", "cosine": 0.4191}
-{"positive": "8C_535/2024", "negative": "8C_210/2025", "cosine": 0.6829}
-{"positive": "8C_536/2024", "negative": "8C_29/2025", "cosine": 0.3403}
-{"positive": "8C_607/2024", "negative": "8C_580/2024", "cosine": 0.459}
-{"positive": "8C_61/2025", "negative": "8C_689/2024", "cosine": 0.2874}
-{"positive": "8C_626/2024", "negative": "8C_512/2025", "cosine": 0.2411}
-{"positive": "8C_656/2024", "negative": "8C_588/2024", "cosine": 0.3509}
-{"positive": "8C_676/2024", "negative": "8C_152/2025", "cosine": 0.2665}
-{"positive": "8C_681/2024", "negative": "8C_38/2025", "cosine": 0.3333}
-{"positive": "8C_687/2024", "negative": "8C_267/2025", "cosine": 0.3359}
-{"positive": "8C_719/2024", "negative": "8C_618/2024", "cosine": 0.3246}
-{"positive": "8C_72/2025", "negative": "8C_369/2025", "cosine": 0.4081}
-{"positive": "8C_720/2024", "negative": "8C_25/2025", "cosine": 0.4522}
-{"positive": "8C_78/2025", "negative": "8C_8/2025", "cosine": 0.3651}
-{"positive": "9C_382/2025", "negative": "8C_104/2025", "cosine": 0.3008}
-{"positive": "9C_581/2024", "negative": "9C_446/2024", "cosine": 0.5052}
-{"positive": "9C_690/2024", "negative": "9C_183/2025", "cosine": 0.5502}
-{"positive": "9C_699/2024", "negative": "9C_668/2024", "cosine": 0.4043}
+{"positive": "4A_106/2025", "negative": "4A_193/2025", "cosine": 0.4526, "level": 0}
+{"positive": "8C_129/2025", "negative": "8C_206/2025", "cosine": 0.0178, "level": 2}
+{"positive": "8C_145/2025", "negative": "8C_126/2025", "cosine": 0.5483, "level": 0}
+{"positive": "8C_154/2025", "negative": "8C_221/2025", "cosine": 0.4192, "level": 0}
+{"positive": "8C_172/2025", "negative": "8C_60/2025", "cosine": 0.5244, "level": 0}
+{"positive": "8C_176/2025", "negative": "8C_406/2025", "cosine": 0.0214, "level": 2}
+{"positive": "8C_177/2025", "negative": "8C_173/2025", "cosine": 0.4093, "level": 0}
+{"positive": "8C_178/2025", "negative": "8C_66/2025", "cosine": 0.4134, "level": 0}
+{"positive": "8C_179/2025", "negative": "8C_138/2025", "cosine": 0.4831, "level": 0}
+{"positive": "8C_180/2025", "negative": "8C_204/2025", "cosine": 0.364, "level": 0}
+{"positive": "8C_184/2025", "negative": "8C_652/2024", "cosine": 0.4663, "level": 0}
+{"positive": "8C_185/2025", "negative": "9C_214/2025", "cosine": 0.4133, "level": 0}
+{"positive": "8C_21/2025", "negative": "8C_423/2025", "cosine": 0.4026, "level": 0}
+{"positive": "8C_224/2025", "negative": "8C_679/2024", "cosine": 0.3664, "level": 0}
+{"positive": "8C_241/2025", "negative": "8C_743/2024", "cosine": 0.3694, "level": 0}
+{"positive": "8C_275/2025", "negative": "8C_747/2024", "cosine": 0.3618, "level": 0}
+{"positive": "8C_311/2025", "negative": "8C_685/2024", "cosine": 0.0199, "level": 3}
+{"positive": "8C_313/2024", "negative": "8C_302/2025", "cosine": 0.4809, "level": 0}
+{"positive": "8C_318/2025", "negative": "8C_337/2025", "cosine": 0.4307, "level": 0}
+{"positive": "8C_330/2025", "negative": "8C_41/2024", "cosine": 0.0141, "level": 2}
+{"positive": "8C_334/2025", "negative": "8C_27/2025", "cosine": 0.0228, "level": 2}
+{"positive": "8C_356/2025", "negative": "8C_102/2025", "cosine": 0.0226, "level": 2}
+{"positive": "8C_366/2024", "negative": "8C_34/2025", "cosine": 0.2884, "level": 0}
+{"positive": "8C_398/2025", "negative": "8C_65/2025", "cosine": 0.3216, "level": 0}
+{"positive": "8C_399/2025", "negative": "8C_550/2025", "cosine": 0.0415, "level": 3}
+{"positive": "8C_44/2025", "negative": "8C_153/2025", "cosine": 0.3973, "level": 0}
+{"positive": "8C_455/2025", "negative": "8C_467/2025", "cosine": 0.5309, "level": 0}
+{"positive": "8C_458/2025", "negative": "8C_729/2024", "cosine": 0.2667, "level": 0}
+{"positive": "8C_498/2024", "negative": "8C_551/2024", "cosine": 0.423, "level": 0}
+{"positive": "8C_517/2024", "negative": "8C_556/2024", "cosine": 0.0285, "level": 3}
+{"positive": "8C_531/2025", "negative": "9C_343/2025", "cosine": 0.4191, "level": 0}
+{"positive": "8C_535/2024", "negative": "8C_210/2025", "cosine": 0.6829, "level": 0}
+{"positive": "8C_536/2024", "negative": "8C_29/2025", "cosine": 0.3403, "level": 0}
+{"positive": "8C_607/2024", "negative": "8C_580/2024", "cosine": 0.459, "level": 0}
+{"positive": "8C_61/2025", "negative": "8C_689/2024", "cosine": 0.2874, "level": 0}
+{"positive": "8C_62/2025", "negative": "8C_439/2025", "cosine": 0.2982, "level": 1}
+{"positive": "8C_626/2024", "negative": "8C_512/2025", "cosine": 0.2411, "level": 0}
+{"positive": "8C_656/2024", "negative": "8C_588/2024", "cosine": 0.3509, "level": 0}
+{"positive": "8C_676/2024", "negative": "8C_152/2025", "cosine": 0.2665, "level": 0}
+{"positive": "8C_681/2024", "negative": "8C_38/2025", "cosine": 0.3333, "level": 0}
+{"positive": "8C_687/2024", "negative": "8C_267/2025", "cosine": 0.3359, "level": 0}
+{"positive": "8C_7/2025", "negative": "8C_151/2025", "cosine": 0.0291, "level": 2}
+{"positive": "8C_719/2024", "negative": "8C_618/2024", "cosine": 0.3246, "level": 0}
+{"positive": "8C_72/2025", "negative": "8C_369/2025", "cosine": 0.4081, "level": 0}
+{"positive": "8C_720/2024", "negative": "8C_25/2025", "cosine": 0.4522, "level": 0}
+{"positive": "8C_78/2025", "negative": "8C_8/2025", "cosine": 0.3651, "level": 0}
+{"positive": "9C_382/2025", "negative": "8C_104/2025", "cosine": 0.3008, "level": 0}
+{"positive": "9C_581/2024", "negative": "9C_446/2024", "cosine": 0.5052, "level": 0}
+{"positive": "9C_690/2024", "negative": "9C_183/2025", "cosine": 0.5502, "level": 0}
+{"positive": "9C_699/2024", "negative": "9C_668/2024", "cosine": 0.4043, "level": 0}
