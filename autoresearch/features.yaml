@@ -121,6 +121,7 @@
   pattern: ^fr$
   answer: bool
   status: kept
+  curation: true            # language balance; reported in the profile, excluded from the deployed score
 - id: F007
   hypothesis: H007
   kind: regex

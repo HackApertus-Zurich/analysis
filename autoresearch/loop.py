@@ -1,10 +1,15 @@
-"""Thin CLI over harness functions for the Researcher loop. Train split only.
+"""Thin CLI over harness and extract functions for the Researcher loop. Train split only.
 
-    python -m autoresearch.loop eval F003                  # acceptance test vs kept set, no write
-    python -m autoresearch.loop eval F003 --ledger 3 --agree 9/10 --decision kept
+    python -m autoresearch.loop extract F013               # Apertus run on train, logs real call count
     python -m autoresearch.loop spot F003 [--probe REGEX]  # 5 positives + 5 unlabeled windows
+    python -m autoresearch.loop eval F003 --agree 9/10 --dry    # acceptance test, no write
+    python -m autoresearch.loop eval F003 --agree 9/10 --ledger 3
     python -m autoresearch.loop report                     # kept-set CV metrics vs B0/B2
     python -m autoresearch.loop wrong [N]                  # contrast pairs the kept model ranks wrong
+
+The acceptance test is the only decision. A spot-check under 8/10 blocks the test and records
+"dropped: extraction". Each ledger row gets a twin in ledger_kept.tsv naming the kept set it was
+tested against, because harness.LEDGER_COLS is fixed.
 """
 from __future__ import annotations
 
@@ -12,12 +17,16 @@ import argparse
 import json
 import re
 import sys
+from pathlib import Path
 
 import numpy as np
 
 from autoresearch import harness as h
 
 WIN = 160
+MIN_AGREE = 0.8
+KEPT_LOG = h.HERE / "ledger_kept.tsv"
+KEPT_COLS = ["iteration", "feature", "kept_set"]
 
 
 def _train():
@@ -36,24 +45,103 @@ def _by_id(feats, fid):
     sys.exit(f"no feature {fid}")
 
 
-def cmd_eval(a):
-    train = _train()
-    feats = h.load_features()
-    f = _by_id(feats, a.feature)
-    kept = h.build_matrix([k for k in _kept(feats) if k["id"] != f["id"]], train)
+# ----------------------------------------------------------------------------- call accounting
+
+
+def runs_path(f: dict) -> Path:
+    """Run log next to the feature's LLM cache. One JSON line per extract run."""
+    return h.llm_cache_path(f).parent / "runs.jsonl"
+
+
+def log_run(fields: list[dict], split: str, stats: dict) -> None:
+    for f in fields:
+        p = runs_path(f)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a") as fh:
+            fh.write(json.dumps({"split": split, "calls": stats["calls"], "batch": f.get("batch"),
+                                 "aborted": stats["aborted"]}) + "\n")
+
+
+def apertus_calls(f: dict, split: str = "train") -> int:
+    """Real HTTP calls spent extracting `f` on `split`. A batch run's calls are shared by its fields.
+
+    0 for regex and field features. Raises when an llm feature has no run log, since the count
+    is then unknown (cache filled outside `loop extract`)."""
+    if f["kind"] != "llm":
+        return 0
+    p = runs_path(f)
+    if not p.exists():
+        raise RuntimeError(f"{f['id']}: no run log at {p}; extract with `loop extract` so calls are counted")
+    runs = [json.loads(x) for x in p.read_text().splitlines() if x.strip()]
+    return sum(r["calls"] for r in runs if r["split"] == split)
+
+
+def cmd_extract(a):
+    from autoresearch import extract as ex
+    fields = ex.resolve(a.feature, h.load_features())
+    train, *_ = h.load_pools()
+    key = h.rel.load_api_key()
+    if not key:
+        sys.exit("KEERA_API_KEY missing")
+    with ex.make_client(key, fields[0]["model"]) as client:
+        stats = ex.extract(fields, train, client, a.max_calls or len(train))
+    log_run(fields, "train", stats)
+    print(json.dumps({k: stats[k] for k in ("rows_todo", "calls", "aborted", "parse_failures")}))
+
+
+# ----------------------------------------------------------------------------- evaluation
+
+
+def parse_agree(s: str) -> tuple[int, int]:
+    m = re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*", s or "")
+    if not m or int(m.group(2)) < 10 or int(m.group(1)) > int(m.group(2)):
+        raise ValueError(f"agreement must be k/n with n >= 10, got {s!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def evaluate(f: dict, feats: list[dict], train, agree: str, iteration=None) -> tuple[dict, dict, dict | None]:
+    """(ledger row, kept-set row, acceptance result or None). No acceptance test below MIN_AGREE."""
+    k, n = parse_agree(agree)
+    kept_feats = [x for x in _kept(feats) if x["id"] != f["id"]]
+    kept_ids = ",".join(x["id"] for x in kept_feats)
+    row = {"iteration": iteration, "hypothesis": f.get("hypothesis"), "feature": f["id"],
+           "extraction_agreement": f"{k}/{n}", "apertus_calls": apertus_calls(f)}
+    ctx = {"iteration": iteration, "feature": f["id"], "kept_set": kept_ids or "-"}
+    if k / n < MIN_AGREE:
+        return row | {"decision": "dropped: extraction"}, ctx, None
+    kept = h.build_matrix(kept_feats, train)
     cand = h.compute_feature(f, train).iloc[:, 0].fillna(0.0)
     res = h.acceptance(kept, cand, train["y"])
-    out = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in res.items()}
-    out["or_ci"] = [round(x, 3) for x in res["or_ci"]]
-    print(json.dumps(out))
-    if a.ledger is not None:
-        h.append_ledger({"iteration": a.ledger, "hypothesis": f.get("hypothesis"), "feature": f["id"],
-                         "extraction_agreement": a.agree, "odds_ratio": round(res["odds_ratio"], 3),
-                         "or_ci_low": round(res["or_ci"][0], 3), "or_ci_high": round(res["or_ci"][1], 3),
-                         "pu_auc_before": round(res["pu_auc_before"], 4),
-                         "pu_auc_after": round(res["pu_auc_after"], 4),
-                         "decision": a.decision or ("kept" if res["accepted"] else "rejected"),
-                         "apertus_calls": 0})
+    row |= {"odds_ratio": round(res["odds_ratio"], 3),
+            "or_ci_low": round(res["or_ci"][0], 3), "or_ci_high": round(res["or_ci"][1], 3),
+            "pu_auc_before": round(res["pu_auc_before"], 4), "pu_auc_after": round(res["pu_auc_after"], 4),
+            "decision": "kept" if res["accepted"] else "rejected"}
+    return row, ctx, res
+
+
+def append_kept_log(ctx: dict, path: Path | None = None) -> None:
+    path = path or KEPT_LOG
+    new = not path.exists()
+    with path.open("a") as fh:
+        if new:
+            fh.write("\t".join(KEPT_COLS) + "\n")
+        fh.write("\t".join(str(ctx[c]) for c in KEPT_COLS) + "\n")
+
+
+def cmd_eval(a):
+    if a.ledger is None and not a.dry:
+        sys.exit("pass --ledger ITERATION, or --dry for a no-write run")
+    train = _train()
+    feats = h.load_features()
+    row, ctx, res = evaluate(_by_id(feats, a.feature), feats, train, a.agree, a.ledger)
+    if res is not None:
+        out = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in res.items()}
+        out["or_ci"] = [round(x, 3) for x in res["or_ci"]]
+        print(json.dumps(out))
+    print(json.dumps(row | {"kept_set": ctx["kept_set"]}))
+    if not a.dry:
+        h.append_ledger(row)
+        append_kept_log(ctx)
         print("ledger row appended")
 
 
@@ -120,13 +208,14 @@ def main(argv):
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
     e = sp.add_parser("eval"); e.add_argument("feature"); e.add_argument("--ledger", type=int)
-    e.add_argument("--agree", default=""); e.add_argument("--decision")
+    e.add_argument("--agree", required=True); e.add_argument("--dry", action="store_true")
+    x = sp.add_parser("extract"); x.add_argument("feature"); x.add_argument("--max-calls", type=int)
     s = sp.add_parser("spot"); s.add_argument("feature"); s.add_argument("--probe")
     s.add_argument("--seed", type=int, default=0); s.add_argument("--head", type=int, default=300)
     sp.add_parser("report")
     w = sp.add_parser("wrong"); w.add_argument("n", nargs="?", type=int, default=10)
     a = ap.parse_args(argv)
-    {"eval": cmd_eval, "spot": cmd_spot, "report": cmd_report, "wrong": cmd_wrong}[a.cmd](a)
+    {"eval": cmd_eval, "extract": cmd_extract, "spot": cmd_spot, "report": cmd_report, "wrong": cmd_wrong}[a.cmd](a)
 
 
 if __name__ == "__main__":
