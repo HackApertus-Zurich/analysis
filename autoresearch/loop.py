@@ -61,7 +61,8 @@ def _window(text, pat):
     m = re.search(pat, text, flags=re.I)
     if not m:
         return None
-    s, e = max(m.start() - WIN, 0), min(m.end() + WIN, len(text))
+    # anchor on the match end: prefix patterns like \A[\s\S]{0,n}? start at offset 0
+    s, e = max(m.end() - 2 * WIN, 0), min(m.end() + WIN, len(text))
     return re.sub(r"\s+", " ", text[s:e])
 
 

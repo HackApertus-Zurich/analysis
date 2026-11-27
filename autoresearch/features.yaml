@@ -93,3 +93,38 @@
   pattern: ^(approved|partial_approval|dismissed)$
   answer: bool
   status: kept
+- id: F003
+  hypothesis: H003
+  kind: regex
+  inputs: [full_text]
+  pattern: \A[\s\S]{0,3000}?(\bSuva\b|Unfallversicherungsanstalt|Caisse nationale suisse d.assurance|Fluhmattstrasse)
+  answer: bool
+  status: dropped
+- id: F004
+  hypothesis: H004
+  kind: regex
+  inputs: [full_text]
+  pattern: \A[\s\S]{8000}
+  answer: bool
+  status: dropped
+- id: F005
+  hypothesis: H005
+  kind: regex
+  inputs: [cited_decisions]
+  pattern: (?:\bBGE\b.*?){4}
+  answer: bool
+  status: kept
+- id: F006
+  hypothesis: H006
+  kind: regex
+  inputs: [language]
+  pattern: ^fr$
+  answer: bool
+  status: candidate
+- id: F007
+  hypothesis: H007
+  kind: regex
+  inputs: [full_text]
+  pattern: (an die (Vorinstanz|Beschwerdegegnerin|IV-Stelle|Suva)[^.]{0,80}zurückgewiesen|zurückgewiesen wird|(cause|affaire) est renvoyée|renvoie la cause|renvoyée? (à|au) (l'intimée|l'office|la CNA|tribunal))
+  answer: bool
+  status: candidate
