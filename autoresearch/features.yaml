@@ -148,14 +148,14 @@
   inputs: [full_text]
   pattern: (?:(?:Integritätsentschädigung|atteinte à l.intégrité)[\s\S]*?){2}
   answer: bool
-  status: candidate
+  status: dropped
 - id: F011
   hypothesis: H011
   kind: regex
   inputs: [full_text]
   pattern: (?:(?:Rückfall|Spätfolge|rechute|séquelles tardives)[\s\S]*?){2}
   answer: bool
-  status: candidate
+  status: dropped
 - id: F012
   hypothesis: H012
   kind: regex
