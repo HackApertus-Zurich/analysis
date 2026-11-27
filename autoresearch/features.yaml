@@ -128,3 +128,56 @@
   pattern: (an die (Vorinstanz|Beschwerdegegnerin|IV-Stelle|Suva)[^.]{0,80}zurückgewiesen|zurückgewiesen wird|(cause|affaire) est renvoyée|renvoie la cause|renvoyée? (à|au) (l'intimée|l'office|la CNA|tribunal))
   answer: bool
   status: dropped
+- id: F008
+  hypothesis: H008
+  kind: regex
+  inputs: [full_text]
+  pattern: (erkennt (das Bundesgericht|der Einzelrichter|die Einzelrichterin|die Präsidentin|der Präsident)|prononce)\s*:[\s\S]{0,700}?(zurückgewiesen|renvoyée|renvoie)
+  answer: bool
+  status: dropped
+- id: F009
+  hypothesis: H009
+  kind: regex
+  inputs: [full_text]
+  pattern: (?:(?:adäquat|Adäquanz|causalité adéquate|caractère adéquat)[\s\S]*?){3}
+  answer: bool
+  status: dropped
+- id: F010
+  hypothesis: H010
+  kind: regex
+  inputs: [full_text]
+  pattern: (?:(?:Integritätsentschädigung|atteinte à l.intégrité)[\s\S]*?){2}
+  answer: bool
+  status: candidate
+- id: F011
+  hypothesis: H011
+  kind: regex
+  inputs: [full_text]
+  pattern: (?:(?:Rückfall|Spätfolge|rechute|séquelles tardives)[\s\S]*?){2}
+  answer: bool
+  status: candidate
+- id: F012
+  hypothesis: H012
+  kind: regex
+  inputs: [full_text]
+  pattern: Art\. 6 Abs\. 2 UVG|art\. 6 al\. 2 LAA|unfallähnliche Körperschädigung|lésion corporelle assimilée|ungewöhnliche[nr]? äussere[nr]? Faktor|facteur extérieur (de caractère )?extraordinaire
+  answer: bool
+  status: candidate
+- id: F013
+  hypothesis: H014
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Stellt das Bundesgericht in diesem Urteil einen neuen Rechtsgrundsatz auf oder präzisiert oder ändert es seine bisherige Rechtsprechung (nicht bloss Anwendung gefestigter Rechtsprechung auf den Einzelfall)? Antworte mit yes oder no.
+  answer: bool
+  model: apertus-v1-5-70b
+  status: candidate
+- id: F014
+  hypothesis: H015
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Dreht sich der Streit wesentlich um den Beweiswert versicherungsinterner Arztberichte (Kreisarzt, versicherungsinterne Ärzte, médecin d'arrondissement) gegenüber externen Gutachten oder behandelnden Ärzten? Antworte mit yes oder no.
+  answer: bool
+  model: apertus-v1-5-70b
+  status: candidate
