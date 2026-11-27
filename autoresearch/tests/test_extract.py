@@ -146,3 +146,38 @@ def test_auth_error_aborts_without_writing(tmp_path, monkeypatch):
         st = ex.extract(FIELDS, rows, c, sleep=lambda s: None)
         assert st["aborted"] and st["fatal"] == f"HTTP {code}"
         assert not h.llm_cache_path(FIELDS[0]).exists() or h.llm_cache_path(FIELDS[0]).read_text() == ""
+
+
+def _cache_lines(f):
+    p = h.llm_cache_path(f)
+    return p.read_text().splitlines() if p.exists() else []
+
+
+def test_request_wide_400_aborts_and_writes_no_nulls(tmp_path, monkeypatch):
+    monkeypatch.setattr(h, "CACHE", tmp_path)
+    rows = pd.DataFrame({"docket_number": list("abcdefgh"), "full_text": ["t"] * 8})
+    c = FakeClient([RuntimeError("LLM call failed: HTTP 400 bad model")] * 20)
+    st = ex.extract(FIELDS, rows, c, sleep=lambda s: None)
+    assert st["aborted"] and "request-wide" in st["fatal"]
+    assert _cache_lines(FIELDS[0]) == []
+
+
+def test_isolated_400_nulls_are_written_after_a_sane_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(h, "CACHE", tmp_path)
+    rows = pd.DataFrame({"docket_number": list("abcdefghijkl"), "full_text": ["t"] * 12})
+    ok = '{"role":"appellant","remand":true,"n":1}'
+    c = FakeClient([RuntimeError("HTTP 422 x")] + [ok] * 11)
+    st = ex.extract(FIELDS, rows, c, sleep=lambda s: None)
+    assert not st["aborted"] and len(_cache_lines(FIELDS[0])) == 12
+
+
+def test_rate_over_20_percent_after_10_rows_aborts(tmp_path, monkeypatch):
+    monkeypatch.setattr(h, "CACHE", tmp_path)
+    rows = pd.DataFrame({"docket_number": [f"r{i}" for i in range(20)], "full_text": ["t"] * 20})
+    ok = '{"role":"appellant","remand":true,"n":1}'
+    e = RuntimeError("HTTP 400 x")
+    c = FakeClient([ok, e, ok, e, ok, ok, e, ok, ok, ok, ok, e] + [e] * 8)
+    monkeypatch.setattr(ex, "CONCURRENCY", 1)
+    st = ex.extract(FIELDS, rows, c, sleep=lambda s: None)
+    assert st["aborted"]
+    assert not any('"error"' in x for x in _cache_lines(FIELDS[0]))

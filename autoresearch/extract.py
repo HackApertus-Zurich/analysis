@@ -142,6 +142,7 @@ def extract(fields: list[dict], rows: pd.DataFrame, client, max_calls: int | Non
              "parse_failures": {f["id"]: 0 for f in fields}}
 
     attempts = {"n": 0}
+    pending: list[tuple[pd.Series, str]] = []  # per-row rejections, written only if the run is sane
 
     def store(r: pd.Series, vals: dict, error: str | None = None) -> None:
         for f, p in zip(fields, paths):
@@ -170,7 +171,12 @@ def extract(fields: list[dict], rows: pd.DataFrame, client, max_calls: int | Non
                     if status in ROW_ERRORS:
                         state["consec"] = 0
                         stats["calls"] += 1
-                        store(r, {f["id"]: None for f in fields}, f"HTTP {status}")
+                        pending.append((r, f"HTTP {status}"))
+                        n_err, done = len(pending), stats["calls"]
+                        if (done == 3 and n_err == 3) or (done >= 10 and n_err / done > 0.2):
+                            stats["aborted"] = True
+                            stats["fatal"] = f"request-wide HTTP {status}: {n_err} of {done} rows rejected"
+                            stop.set()
                         return
                     if status is not None and 400 <= status < 500 and status not in (408, 429):
                         stats["aborted"] = True
@@ -194,6 +200,9 @@ def extract(fields: list[dict], rows: pd.DataFrame, client, max_calls: int | Non
 
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as ex:
         list(ex.map(work, todo))
+    if not stats["aborted"]:
+        for r, err in pending:
+            store(r, {f["id"]: None for f in fields}, err)
     stats["rate_limit"] = client.rate_limit_summary()
     return stats
 
