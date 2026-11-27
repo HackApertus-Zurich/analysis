@@ -92,4 +92,4 @@
   inputs: [outcome]
   pattern: ^(approved|partial_approval|dismissed)$
   answer: bool
-  status: candidate
+  status: kept
