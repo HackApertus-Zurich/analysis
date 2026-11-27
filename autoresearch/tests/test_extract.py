@@ -97,3 +97,38 @@ def test_pairs_relax_constraints_and_record_level():
     p = {x["positive"]: x for x in pr.build_pairs(tr)}
     assert (p["p1"]["negative"], p["p1"]["level"]) == ("n1", 0)
     assert p["p2"]["negative"] == "n2" and p["p2"]["level"] == 3
+
+
+def test_non_retryable_4xx_stored_null_and_not_retried(tmp_path, monkeypatch):
+    monkeypatch.setattr(h, "CACHE", tmp_path)
+    rows = pd.DataFrame({"docket_number": ["a", "b"], "full_text": ["t"] * 2})
+    c = FakeClient([RuntimeError("LLM call failed: HTTP 400 bad"), '{"role":"appellant","remand":true,"n":1}'])
+    st = ex.extract(FIELDS, rows, c, sleep=lambda s: None)
+    assert c.n == 2 and st["calls"] == 2 and not st["aborted"]
+    recs = [json.loads(x) for x in h.llm_cache_path(FIELDS[0]).read_text().splitlines()]
+    assert any(r["value"] is None and r["error"] == "HTTP 400" for r in recs)
+
+
+def test_max_calls_caps_http_attempts_including_retries(tmp_path, monkeypatch):
+    monkeypatch.setattr(h, "CACHE", tmp_path)
+    rows = pd.DataFrame({"docket_number": list("abcd"), "full_text": ["t"] * 4})
+    c = FakeClient([RuntimeError("HTTP 429")] * 3 + ['{"role":"appellant","remand":true,"n":1}'] * 10)
+    st = ex.extract(FIELDS, rows, c, max_calls=5, sleep=lambda s: None)
+    assert c.n == 5 and st["capped"]
+
+
+def test_batch_hash_changes_when_any_member_changes():
+    def group(q):
+        return [dict(FIELDS[0], question=q), dict(FIELDS[1])]
+    g1, g2 = group("q1"), group("changed")
+    for g in (g1, g2):
+        sig = h.batch_signature(g)
+        for f in g:
+            f["batch_sig"] = sig
+    assert h.feature_hash(g1[1]) != h.feature_hash(g2[1])
+    assert h.feature_hash(g1[1]) == h.feature_hash(dict(g1[1]))
+
+
+def test_int_rejects_nan_and_inf():
+    for bad in (float("nan"), float("inf"), "nan", "inf"):
+        assert ex.parse_value(bad, "int") is None

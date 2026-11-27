@@ -5,7 +5,8 @@ of the batch, and each field is stored in its own feature cache. Usage:
 
     uv run python -m autoresearch.extract <feature_id|batch_id> [--split train] [--max-calls N]
 
-Parse failures are stored as null. Transport failures are not stored, so a rerun retries them.
+Parse failures are stored as null. Retryable transport failures (429, 5xx, timeouts) are not stored, so a rerun retries them.
+Non-retryable 4xx errors are stored as null with an `error` reason. --max-calls caps HTTP attempts.
 """
 from __future__ import annotations
 
@@ -28,12 +29,7 @@ log = logging.getLogger(__name__)
 CONCURRENCY = 4
 MAX_CONSECUTIVE_FAILURES = 6
 MAX_TOKENS = 400
-SYSTEM = (
-    "Du bist Rechtsexperte für das schweizerische Sozialversicherungsrecht und liest Urteile des "
-    "Bundesgerichts (deutsch oder französisch). Beantworte die Fragen ausschliesslich auf Grundlage "
-    "des Urteilstexts. Antworte nur mit einem JSON-Objekt, ohne Erklärung, mit genau den verlangten "
-    "Feldern und nur den erlaubten Werten."
-)
+SYSTEM = h.BATCH_SYSTEM
 _YES = {"true", "yes", "ja", "oui", "1"}
 _NO = {"false", "no", "nein", "non", "0"}
 
@@ -58,9 +54,9 @@ def parse_value(raw, answer: str):
             return None
         try:
             f = float(raw)
-        except (TypeError, ValueError):
+            return int(f) if f == int(f) else None
+        except (TypeError, ValueError, OverflowError):
             return None
-        return int(f) if f == int(f) else None
     raise ValueError(f"unknown answer type {answer}")
 
 
@@ -119,6 +115,11 @@ def resolve(feature_id: str, feats: list[dict]) -> list[dict]:
     return group
 
 
+def _http_status(exc: Exception) -> int | None:
+    m = re.search(r"HTTP (\d+)", str(exc))
+    return int(m[1]) if m else None
+
+
 def extract(fields: list[dict], rows: pd.DataFrame, client, max_calls: int | None = None,
             sleep=time.sleep) -> dict:
     """Run the missing rows through `client`. Returns counts: calls, failures, parse_failures per field."""
@@ -126,26 +127,45 @@ def extract(fields: list[dict], rows: pd.DataFrame, client, max_calls: int | Non
             if h.llm_cache_path(f).exists() else set() for f in fields]
     have = set.intersection(*done)
     todo = [r for _, r in rows.iterrows() if r["docket_number"] not in have]
-    if max_calls is not None:
-        todo = todo[:max_calls]
     paths = [h.llm_cache_path(f) for f in fields]
     for p in paths:
         p.parent.mkdir(parents=True, exist_ok=True)
     lock, stop = threading.Lock(), threading.Event()
     state = {"consec": 0}
-    stats = {"rows_todo": len(todo), "calls": 0, "transport_failures": 0, "aborted": False,
+    stats = {"rows_todo": len(todo), "calls": 0, "transport_failures": 0, "aborted": False, "capped": False,
              "parse_failures": {f["id"]: 0 for f in fields}}
 
+    attempts = {"n": 0}
+
+    def store(r: pd.Series, vals: dict, error: str | None = None) -> None:
+        for f, p in zip(fields, paths):
+            if vals[f["id"]] is None:
+                stats["parse_failures"][f["id"]] += 1
+            rec = {"docket": r["docket_number"], "value": vals[f["id"]]}
+            if error:
+                rec["error"] = error
+            with p.open("a") as fh:
+                fh.write(json.dumps(rec) + "\n")
+
     def work(r: pd.Series) -> None:
-        if stop.is_set():
-            return
         msgs = build_messages(r, fields)
         while not stop.is_set():
+            with lock:
+                if max_calls is not None and attempts["n"] >= max_calls:
+                    stats["capped"] = True
+                    return
+                attempts["n"] += 1
             try:
                 text = client.complete(msgs, max_tokens=MAX_TOKENS)
             except RuntimeError as exc:
+                status = _http_status(exc)
                 with lock:
                     stats["transport_failures"] += 1
+                    if status is not None and 400 <= status < 500 and status not in (408, 429):
+                        state["consec"] = 0
+                        stats["calls"] += 1
+                        store(r, {f["id"]: None for f in fields}, f"HTTP {status}")
+                        return
                     state["consec"] += 1
                     n = state["consec"]
                     log.warning("call failed (%d in a row): %s", n, exc)
@@ -155,18 +175,11 @@ def extract(fields: list[dict], rows: pd.DataFrame, client, max_calls: int | Non
                         return
                 sleep(min(30 * 2 ** (n - 1), 300))  # sustained 429s or outage: back off, then retry this row
                 continue
-            break
-        else:
+            with lock:
+                state["consec"] = 0
+                stats["calls"] += 1
+                store(r, parse_reply(text, fields))
             return
-        vals = parse_reply(text, fields)
-        with lock:
-            state["consec"] = 0
-            stats["calls"] += 1
-            for f, p in zip(fields, paths):
-                if vals[f["id"]] is None:
-                    stats["parse_failures"][f["id"]] += 1
-                with p.open("a") as fh:
-                    fh.write(json.dumps({"docket": r["docket_number"], "value": vals[f["id"]]}) + "\n")
 
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as ex:
         list(ex.map(work, todo))
@@ -184,7 +197,7 @@ def main(argv: list[str]) -> None:
     fields = resolve(a.feature_id, h.load_features())
     train, test, target, _ = h.load_pools()
     rows = {"train": train, "test": test, "target": target}[a.split]
-    cap = min(a.max_calls or len(rows), len(rows))
+    cap = a.max_calls or len(rows)
     key = rel.load_api_key()
     if not key:
         sys.exit("KEERA_API_KEY missing")

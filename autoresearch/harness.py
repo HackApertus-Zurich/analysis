@@ -147,8 +147,25 @@ def cv_pu_auc(X: pd.DataFrame, y) -> float:
 # ----------------------------------------------------------------------------- features
 
 
+BATCH_SYSTEM = (
+    "Du bist Rechtsexperte für das schweizerische Sozialversicherungsrecht und liest Urteile des "
+    "Bundesgerichts (deutsch oder französisch). Beantworte die Fragen ausschliesslich auf Grundlage "
+    "des Urteilstexts. Antworte nur mit einem JSON-Objekt, ohne Erklärung, mit genau den verlangten "
+    "Feldern und nur den erlaubten Werten."
+)
+
+
+def batch_signature(group: list[dict]) -> str:
+    """Hash of a codebook batch: every member definition plus the batch system prompt."""
+    keys = ("id", "kind", "inputs", "question", "answer", "model")
+    defs = sorted(json.dumps({k: g.get(k) for k in keys}, sort_keys=True) for g in group)
+    return hashlib.sha256(json.dumps([BATCH_SYSTEM, defs]).encode()).hexdigest()[:16]
+
+
 def feature_hash(f: dict) -> str:
     key = {k: f.get(k) for k in ("kind", "inputs", "question", "answer", "model", "pattern")}
+    if f.get("batch_sig"):
+        key["batch_sig"] = f["batch_sig"]
     return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()[:16]
 
 
@@ -168,7 +185,16 @@ def read_llm_cache(f: dict, dockets) -> pd.Series:
 
 
 def load_features(path: Path = FEATURES) -> list[dict]:
-    return yaml.safe_load(path.read_text()) or []
+    feats = yaml.safe_load(path.read_text()) or []
+    groups: dict[str, list[dict]] = {}
+    for f in feats:
+        if f.get("batch"):
+            groups.setdefault(f["batch"], []).append(f)
+    for g in groups.values():
+        sig = batch_signature(g)
+        for f in g:
+            f["batch_sig"] = sig
+    return feats
 
 
 def validate_feature(f: dict, target: pd.DataFrame | None = None) -> None:
