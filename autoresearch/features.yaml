@@ -77,3 +77,19 @@
   answer: bool
   model: apertus-v1-5-70b
   status: candidate
+
+# Deterministic loop features.
+- id: F001
+  hypothesis: H001
+  kind: regex
+  inputs: [title]
+  pattern: unfallversicherung|assurance-accidents|infortuni
+  answer: bool
+  status: kept
+- id: F002
+  hypothesis: H002
+  kind: regex
+  inputs: [outcome]
+  pattern: ^(approved|partial_approval|dismissed)$
+  answer: bool
+  status: candidate
