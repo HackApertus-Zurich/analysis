@@ -6,7 +6,7 @@ of the batch, and each field is stored in its own feature cache. Usage:
     uv run python -m autoresearch.extract <feature_id|batch_id> [--split train] [--max-calls N]
 
 Parse failures are stored as null. Retryable transport failures (429, 5xx, timeouts) are not stored, so a rerun retries them.
-Non-retryable 4xx errors are stored as null with an `error` reason. --max-calls caps HTTP attempts.
+Per-row 4xx errors (400, 413, 422) are stored as null with an `error` reason; other 4xx abort the run. --max-calls caps HTTP attempts.
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ log = logging.getLogger(__name__)
 CONCURRENCY = 4
 MAX_CONSECUTIVE_FAILURES = 6
 MAX_TOKENS = 400
+ROW_ERRORS = {400, 413, 422}  # per-row rejections stored as null; other 4xx (auth, not found) abort
 SYSTEM = h.BATCH_SYSTEM
 _YES = {"true", "yes", "ja", "oui", "1"}
 _NO = {"false", "no", "nein", "non", "0"}
@@ -120,6 +121,11 @@ def _http_status(exc: Exception) -> int | None:
     return int(m[1]) if m else None
 
 
+def make_client(api_key: str, model: str):
+    """No client-side retries: extract() owns retries, so each counted attempt is one HTTP request."""
+    return rel.LLMClient(api_key=api_key, model=model, concurrency=CONCURRENCY, max_retries=0)
+
+
 def extract(fields: list[dict], rows: pd.DataFrame, client, max_calls: int | None = None,
             sleep=time.sleep) -> dict:
     """Run the missing rows through `client`. Returns counts: calls, failures, parse_failures per field."""
@@ -161,10 +167,15 @@ def extract(fields: list[dict], rows: pd.DataFrame, client, max_calls: int | Non
                 status = _http_status(exc)
                 with lock:
                     stats["transport_failures"] += 1
-                    if status is not None and 400 <= status < 500 and status not in (408, 429):
+                    if status in ROW_ERRORS:
                         state["consec"] = 0
                         stats["calls"] += 1
                         store(r, {f["id"]: None for f in fields}, f"HTTP {status}")
+                        return
+                    if status is not None and 400 <= status < 500 and status not in (408, 429):
+                        stats["aborted"] = True
+                        stats["fatal"] = f"HTTP {status}"
+                        stop.set()
                         return
                     state["consec"] += 1
                     n = state["consec"]
@@ -201,7 +212,7 @@ def main(argv: list[str]) -> None:
     key = rel.load_api_key()
     if not key:
         sys.exit("KEERA_API_KEY missing")
-    with rel.LLMClient(api_key=key, model=fields[0]["model"], concurrency=CONCURRENCY) as client:
+    with make_client(key, fields[0]["model"]) as client:
         stats = extract(fields, rows, client, cap)
     print(json.dumps(stats, indent=2))
     if stats["aborted"]:

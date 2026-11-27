@@ -132,3 +132,17 @@ def test_batch_hash_changes_when_any_member_changes():
 def test_int_rejects_nan_and_inf():
     for bad in (float("nan"), float("inf"), "nan", "inf"):
         assert ex.parse_value(bad, "int") is None
+
+
+def test_client_has_no_internal_retries():
+    assert ex.make_client("k", "m").max_retries == 0
+
+
+def test_auth_error_aborts_without_writing(tmp_path, monkeypatch):
+    monkeypatch.setattr(h, "CACHE", tmp_path)
+    rows = pd.DataFrame({"docket_number": list("abc"), "full_text": ["t"] * 3})
+    for code in (401, 403, 404):
+        c = FakeClient([RuntimeError(f"LLM call failed: HTTP {code} x")] * 10)
+        st = ex.extract(FIELDS, rows, c, sleep=lambda s: None)
+        assert st["aborted"] and st["fatal"] == f"HTTP {code}"
+        assert not h.llm_cache_path(FIELDS[0]).exists() or h.llm_cache_path(FIELDS[0]).read_text() == ""
