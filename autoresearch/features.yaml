@@ -120,11 +120,11 @@
   inputs: [language]
   pattern: ^fr$
   answer: bool
-  status: candidate
+  status: kept
 - id: F007
   hypothesis: H007
   kind: regex
   inputs: [full_text]
   pattern: (an die (Vorinstanz|Beschwerdegegnerin|IV-Stelle|Suva)[^.]{0,80}zurückgewiesen|zurückgewiesen wird|(cause|affaire) est renvoyée|renvoie la cause|renvoyée? (à|au) (l'intimée|l'office|la CNA|tribunal))
   answer: bool
-  status: candidate
+  status: dropped

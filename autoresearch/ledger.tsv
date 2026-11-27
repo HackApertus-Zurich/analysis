@@ -4,3 +4,5 @@ iteration	hypothesis	feature	extraction_agreement	odds_ratio	or_ci_low	or_ci_hig
 3	H003	F003	8/10	2.95	1.429	5.522	0.7252	0.7218	rejected	0
 4	H004	F004	10/10	8.85	3.471	51.024	0.7252	0.7307	rejected	0
 5	H005	F005	10/10	2.008	1.013	4.783	0.7252	0.7504	kept	0
+6	H006	F006	10/10	2.53	1.32	4.939	0.7504	0.7781	kept	0
+7	H007	F007	7/10	2.241	1.083	4.722	0.7781	0.7757	rejected	0
