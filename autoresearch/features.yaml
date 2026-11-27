@@ -1,0 +1,18 @@
+# Feature definitions, the only file the loop edits. Empty until the loop adds candidates.
+# Example (see SPEC.md, Feature contract):
+#
+# - id: F007
+#   hypothesis: H007
+#   kind: llm                  # field | regex | llm
+#   inputs: [full_text]        # allowed: title, full_text, outcome, chamber, cited_decisions,
+#                              # appealed_court_raw, text_length, language
+#   question: >-
+#     Does the Federal Court decide a legal question that it describes as not yet settled, or
+#     change or clarify earlier case law? Answer yes or no.
+#   answer: bool               # bool | enum[a,b,...] | int
+#   model: apertus-v1-5-70b
+#   status: candidate          # candidate | kept | dropped
+#
+# kind regex adds `pattern: <regex>` (case-insensitive search in inputs[0]).
+# kind field reads inputs[0] directly.
+[]
