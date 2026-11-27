@@ -185,7 +185,8 @@ def validate_feature(f: dict, target: pd.DataFrame | None = None) -> None:
         raise ValueError(f"{f['id']}: kind regex needs a pattern")
     if target is not None:
         for c in inputs:
-            frac = target[c].notna().mean()
+            col = target[c]
+            frac = (col.notna() & ~(col.map(lambda v: isinstance(v, str) and not v.strip()))).mean()
             if frac < MIN_NON_NULL:
                 raise ValueError(f"{f['id']}: input {c} non-null on {frac:.0%} of target rows, need 85%")
 
@@ -307,17 +308,97 @@ def baselines_train_cv(train: pd.DataFrame) -> dict:
            "B0": _summarize(train, train["rule_score"].to_numpy())}
     oof = oof_scores(_b2_matrix(train), train["y"])
     out["B2"] = _summarize(train, oof.mean(0))
-    out["B1"] = "deferred"  # no cached llm judgements for the labeled window
+    out["B1"] = "deferred"  # filled by `b1`, needs llm judgements on train
     return out
 
 
+def add_b1(res: dict, train: pd.DataFrame, scores: np.ndarray) -> dict:
+    """B1: the existing llm_score, same scoring basis as B0 (raw score, failed calls rank last)."""
+    s = np.nan_to_num(np.asarray(scores, dtype=float), nan=-1.0)
+    res["B1"] = _summarize(train, s)
+    res["B1"]["llm_failures"] = int(np.isnan(np.asarray(scores, dtype=float)).sum())
+    return res
+
+
+def b1_command() -> None:
+    api_key = rel.load_api_key()
+    if not api_key:
+        sys.exit("KEERA_API_KEY missing")
+    train, *_ = load_pools()
+    with rel.LLMClient(api_key=api_key, concurrency=4) as client:
+        scored = client.judge_many(train)
+        print("calls", client.stats, "rate limits", client.rate_limit_summary())
+    path = RESULTS / "baselines_train_cv.json"
+    res = add_b1(json.loads(path.read_text()), train, scored["llm_score"].to_numpy())
+    path.write_text(json.dumps(res, indent=2))
+    print("B1", round(res["B1"]["pu_auc"], 3), [round(v, 3) for v in res["B1"]["pu_auc_ci95"]],
+          "failures", res["B1"]["llm_failures"])
+
+
+def _canton(court: str | None) -> str | None:
+    if not isinstance(court, str) or not court.strip():
+        return None
+    m = re.search(r"(?:Kantons(?:gerichts)?|canton (?:de|du|d['\u2019]))\s*([^,]+)$", court.strip())
+    return (m.group(1) if m else court).strip()
+
+
+def contrast_frame(train: pd.DataFrame) -> pd.DataFrame:
+    """Allowed-field view of train rows, with buckets, for pick-rate tables."""
+    d = pd.DataFrame({"y": train["y"]})
+    for c in ("chamber", "outcome", "language", "area"):
+        d[c] = train[c]
+    d["suva_named_first_2500"] = train["full_text"].fillna("").map(lambda t: rel._suva_hits(t[:2500]) > 0)
+    n_bge = train["cited_decisions"].map(rel._n_bge)
+    for name, col in (("text_length", train["text_length"]), ("n_cited_bge", n_bge)):
+        d[name] = pd.qcut(col.rank(method="first"), 4, labels=["Q1", "Q2", "Q3", "Q4"]).astype(str)
+        lo = col.groupby(d[name]).min().astype(int)
+        hi = col.groupby(d[name]).max().astype(int)
+        d[name] = d[name].map(lambda q: f"{q} ({lo[q]}-{hi[q]})")
+    canton = train["appealed_court_raw"].map(_canton)
+    top = canton.value_counts().head(10).index
+    d["appealed_canton_top10"] = canton.where(canton.isin(top))
+    return d
+
+
+def contrast_tables(train: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    d = contrast_frame(train)
+    base = d["y"].mean()
+    out = {}
+    for c in d.columns.drop("y"):
+        g = d.groupby(c, dropna=False)["y"].agg(n="size", picked="sum")
+        g["pick_rate"] = g["picked"] / g["n"]
+        g["lift"] = g["pick_rate"] / base
+        out[c] = g.sort_values("pick_rate", ascending=False)
+    return out
+
+
+def contrast_command() -> None:
+    train, *_ = load_pools()
+    lines = [f"# Structured contrast, train ({len(train)} rows, {int(train.y.sum())} picked, "
+             f"base rate {train.y.mean():.1%})", ""]
+    for c, g in contrast_tables(train).items():
+        lines += [f"## {c}", "", "| value | n | picked | pick rate | lift |", "|---|---|---|---|---|"]
+        lines += [f"| {i} | {r.n} | {int(r.picked)} | {r.pick_rate:.1%} | {r.lift:.2f} |" for i, r in g.iterrows()]
+        lines.append("")
+    RESULTS.mkdir(exist_ok=True)
+    (RESULTS / "contrast_train.md").write_text("\n".join(lines))
+    print("wrote", RESULTS / "contrast_train.md")
+
+
 def main(argv: list[str]) -> None:
+    if argv[:1] == ["contrast"]:
+        return contrast_command()
+    if argv[:1] == ["b1"]:
+        return b1_command()
     if argv[:1] != ["baselines"]:
-        sys.exit("usage: python -m autoresearch.harness baselines")
+        sys.exit("usage: python -m autoresearch.harness baselines|contrast|b1")
     train, test, target, lab = load_pools()
     print(f"labeled {len(lab)}/{lab.y.sum()} train {len(train)}/{train.y.sum()} test {len(test)}/{test.y.sum()}")
     res = baselines_train_cv(train)
     RESULTS.mkdir(exist_ok=True)
+    prev = RESULTS / "baselines_train_cv.json"
+    if prev.exists() and isinstance(json.loads(prev.read_text()).get("B1"), dict):
+        res["B1"] = json.loads(prev.read_text())["B1"]
     (RESULTS / "baselines_train_cv.json").write_text(json.dumps(res, indent=2))
     for b in ("B0", "B2"):
         print(b, round(res[b]["pu_auc"], 3), [round(v, 3) for v in res[b]["pu_auc_ci95"]])

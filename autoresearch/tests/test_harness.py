@@ -130,3 +130,10 @@ def test_constant_kept_column_is_redundant():
 def test_recall_ties_fractional():
     assert h.recall_at_k([1, 0], [1, 1], ["a", "a"])["a"][50] == 0.5
     assert h.recall_at_k([1, 0, 0, 0], [1, 1, 1, 1], ["a"] * 4)["a"][50] == 0.5
+
+
+def test_blank_strings_count_as_null_in_non_null_rule():
+    target = pd.DataFrame({"chamber": ["x"] * 80 + ["", "  ", None] * 7})  # 80 of 101 usable
+    f = {"id": "T", "kind": "field", "inputs": ["chamber"]}
+    with pytest.raises(ValueError, match="non-null on 79%"):
+        h.validate_feature(f, target)

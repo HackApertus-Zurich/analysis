@@ -15,4 +15,65 @@
 #
 # kind regex adds `pattern: <regex>` (case-insensitive search in inputs[0]).
 # kind field reads inputs[0] directly.
-[]
+
+# Seed codebook CB1: run with `python -m autoresearch.extract CB1`.
+- id: CB1_suva_role
+  hypothesis: seed
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Welche Rolle hat die Suva (Schweizerische Unfallversicherungsanstalt) im Verfahren? appellant: Suva ist Beschwerdeführerin; respondent: Suva ist Beschwerdegegnerin; not_a_party: Suva ist nicht Partei.
+  answer: enum[appellant,respondent,not_a_party]
+  model: apertus-v1-5-70b
+  status: candidate
+- id: CB1_branch
+  hypothesis: seed
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Welcher Sozialversicherungszweig steht im Zentrum? UVG: Unfallversicherung; IVG: Invalidenversicherung; MVG: Militärversicherung; BVG: berufliche Vorsorge; other: anderes.
+  answer: enum[UVG,IVG,MVG,BVG,other]
+  model: apertus-v1-5-70b
+  status: candidate
+- id: CB1_issue
+  hypothesis: seed
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Welche Rechtsfrage steht im Zentrum? natural_causation: natürlicher Kausalzusammenhang; adequate_causation: adäquater Kausalzusammenhang; income_comparison: Einkommensvergleich (LSE/TA1); integrity_compensation: Integritätsentschädigung; daily_allowance: Taggeld; relapse_late_effect: Rückfall oder Spätfolgen; pension_revision: Rentenrevision; benefit_reduction: Leistungskürzung; recourse: Regress; procedure: Verfahrensfrage; other: anderes.
+  answer: enum[natural_causation,adequate_causation,income_comparison,integrity_compensation,daily_allowance,relapse_late_effect,pension_revision,benefit_reduction,recourse,procedure,other]
+  model: apertus-v1-5-70b
+  status: candidate
+- id: CB1_holding_type
+  hypothesis: seed
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Welche Art von Entscheid ist es? new_principle: neuer Rechtsgrundsatz; clarification: Klärung oder Präzisierung der Rechtsprechung; settled_law_applied: gefestigte Rechtsprechung angewendet; fact_appraisal: Sachverhalts- oder Beweiswürdigung; procedural_only: nur Verfahrensfragen.
+  answer: enum[new_principle,clarification,settled_law_applied,fact_appraisal,procedural_only]
+  model: apertus-v1-5-70b
+  status: candidate
+- id: CB1_suva_won
+  hypothesis: seed
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Hat die Suva im Ergebnis obsiegt? yes: ja; no: nein; not_applicable: Suva ist nicht Partei.
+  answer: enum[yes,no,not_applicable]
+  model: apertus-v1-5-70b
+  status: candidate
+- id: CB1_remand
+  hypothesis: seed
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Weist das Bundesgericht die Sache zur neuen Beurteilung an die Vorinstanz oder Verwaltung zurück?
+  answer: bool
+  model: apertus-v1-5-70b
+  status: candidate

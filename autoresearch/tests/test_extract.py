@@ -1,0 +1,85 @@
+import json
+
+import pandas as pd
+
+from autoresearch import extract as ex
+from autoresearch import harness as h
+from autoresearch import pairs as pr
+
+FIELDS = [
+    {"id": "CB_role", "key": "role", "kind": "llm", "inputs": ["full_text"], "question": "q1",
+     "answer": "enum[appellant,not_a_party]", "model": "m", "batch": "CB"},
+    {"id": "CB_remand", "key": "remand", "kind": "llm", "inputs": ["full_text"], "question": "q2",
+     "answer": "bool", "model": "m", "batch": "CB"},
+    {"id": "CB_n", "key": "n", "kind": "llm", "inputs": ["full_text"], "question": "q3",
+     "answer": "int", "model": "m", "batch": "CB"},
+]
+
+
+def test_parse_value_types():
+    assert ex.parse_value("Not a party", "enum[appellant,not_a_party]") == "not_a_party"
+    assert ex.parse_value("other", "enum[appellant,not_a_party]") is None
+    assert ex.parse_value("Ja", "bool") is True and ex.parse_value(False, "bool") is False
+    assert ex.parse_value("maybe", "bool") is None
+    assert ex.parse_value("3", "int") == 3 and ex.parse_value(2.5, "int") is None
+    assert ex.parse_value(None, "bool") is None
+
+
+def test_parse_reply_tolerates_noise_and_nulls_failures():
+    out = ex.parse_reply('Hier: {"role": "appellant", "remand": "vielleicht"} ok', FIELDS)
+    assert out == {"CB_role": "appellant", "CB_remand": None, "CB_n": None}
+    assert ex.parse_reply("no json", FIELDS) == {"CB_role": None, "CB_remand": None, "CB_n": None}
+
+
+class FakeClient:
+    def __init__(self, replies):
+        self.replies, self.n = replies, 0
+
+    def complete(self, messages, max_tokens=0):
+        self.n += 1
+        r = self.replies.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    def rate_limit_summary(self):
+        return {}
+
+
+def test_extract_writes_per_field_cache_counts_failures_and_resumes(tmp_path, monkeypatch):
+    monkeypatch.setattr(h, "CACHE", tmp_path)
+    rows = pd.DataFrame({"docket_number": ["a", "b", "c"], "full_text": ["t"] * 3})
+    c = FakeClient(['{"role":"appellant","remand":true,"n":1}', '{"role":"x","remand":false,"n":2}',
+                    RuntimeError("HTTP 429"), "garbage"])
+    st = ex.extract(FIELDS, rows, c, sleep=lambda s: None)
+    assert st["calls"] == 3 and st["transport_failures"] == 1 and not st["aborted"]
+    assert st["parse_failures"] == {"CB_role": 2, "CB_remand": 1, "CB_n": 1}
+    got = h.read_llm_cache(FIELDS[0], ["a", "b", "c"])
+    assert got["a"] == "appellant" and pd.isna(got["b"]) and pd.isna(got["c"])
+    lines = [json.loads(x) for x in h.llm_cache_path(FIELDS[1]).read_text().splitlines()]
+    assert len(lines) == 3
+    st2 = ex.extract(FIELDS, rows, FakeClient([]), sleep=lambda s: None)
+    assert st2["rows_todo"] == 0 or st2["calls"] == 0
+
+
+def test_extract_aborts_after_sustained_failures(tmp_path, monkeypatch):
+    monkeypatch.setattr(h, "CACHE", tmp_path)
+    rows = pd.DataFrame({"docket_number": list("abcdefgh"), "full_text": ["t"] * 8})
+    c = FakeClient([RuntimeError("HTTP 429")] * 50)
+    st = ex.extract(FIELDS, rows, c, sleep=lambda s: None)
+    assert st["aborted"] and st["calls"] == 0 and c.n < 15
+
+
+def test_pairs_match_on_area_outcome_language_without_reuse():
+    tr = pd.DataFrame({
+        "docket_number": ["p1", "p2", "n1", "n2", "n3", "n4"],
+        "y": [1, 1, 0, 0, 0, 0],
+        "area": ["accident"] * 5 + ["disability"],
+        "outcome": ["approved"] * 4 + ["dismissed", "approved"],
+        "language": ["de", "de", "de", "de", "de", "de"],
+        "full_text": ["unfall rente suva kausalität", "unfall integritätsentschädigung suva",
+                      "unfall rente suva kausalität gutachten", "integritätsentschädigung unfall suva",
+                      "unfall rente suva kausalität", "invalidität rente"],
+    })
+    p = {x["positive"]: x for x in pr.build_pairs(tr)}
+    assert p["p1"]["negative"] == "n1" and p["p2"]["negative"] == "n2"
