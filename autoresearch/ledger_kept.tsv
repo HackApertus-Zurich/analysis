@@ -17,3 +17,4 @@ note	-	F001,F002,F005 (F006 excluded as curation from here on; deployable kept-s
 15	CB1_holding_type	CB1_issue,F001,F002,F005
 16	CB1_suva_won	CB1_issue,F001,F002,F005
 17	CB1_remand	CB1_issue,F001,F002,F005
+18	F012	CB1_issue,F001,F002,F005

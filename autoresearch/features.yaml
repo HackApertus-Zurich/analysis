@@ -168,7 +168,7 @@
   inputs: [full_text]
   pattern: Art\. 6 Abs\. 2 UVG|art\. 6 al\. 2 LAA|unfallähnliche Körperschädigung|lésion corporelle assimilée|ungewöhnliche[nr]? äussere[nr]? Faktor|facteur extérieur (de caractère )?extraordinaire
   answer: bool
-  status: candidate
+  status: dropped
 - id: F013
   hypothesis: H014
   kind: llm
