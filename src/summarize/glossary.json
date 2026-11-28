@@ -1,0 +1,417 @@
+{
+ "terms": [
+  {
+   "de": "Taggeld",
+   "fr": "indemnité journalière"
+  },
+  {
+   "de": "Integritätsentschädigung",
+   "fr": "indemnité pour atteinte à l'intégrité"
+  },
+  {
+   "de": "natürliche Kausalität",
+   "fr": "causalité naturelle"
+  },
+  {
+   "de": "adäquate Kausalität",
+   "fr": "causalité adéquate"
+  },
+  {
+   "de": "status quo sine",
+   "fr": "status quo sine"
+  },
+  {
+   "de": "status quo ante",
+   "fr": "status quo ante"
+  },
+  {
+   "de": "Einsprache",
+   "fr": "opposition",
+   "avoid_de": [
+    "Einspruch"
+   ],
+   "avoid_fr": [
+    "objection"
+   ]
+  },
+  {
+   "de": "Einspracheentscheid",
+   "fr": "décision sur opposition",
+   "avoid_de": [
+    "Einspruchsentscheid"
+   ]
+  },
+  {
+   "de": "Valideneinkommen",
+   "fr": "revenu sans invalidité"
+  },
+  {
+   "de": "Invalideneinkommen",
+   "fr": "revenu d'invalide"
+  },
+  {
+   "de": "unfallähnliche Körperschädigung",
+   "fr": "lésion corporelle assimilée à un accident"
+  },
+  {
+   "de": "Berufskrankheit",
+   "fr": "maladie professionnelle"
+  },
+  {
+   "de": "Rückfall und Spätfolgen",
+   "fr": "rechute et séquelles tardives"
+  },
+  {
+   "de": "Wagnis",
+   "fr": "entreprise téméraire"
+  },
+  {
+   "de": "Zumutbarkeitsprofil",
+   "fr": "profil d'exigibilité"
+  },
+  {
+   "de": "ausgeglichener Arbeitsmarkt",
+   "fr": "marché équilibré du travail"
+  },
+  {
+   "de": "Erlass",
+   "fr": "remise"
+  },
+  {
+   "de": "Rückerstattung",
+   "fr": "restitution"
+  },
+  {
+   "de": "grobe Fahrlässigkeit",
+   "fr": "négligence grave"
+  },
+  {
+   "de": "kantonales Gericht",
+   "fr": "tribunal cantonal",
+   "avoid_de": [
+    "Genfer Gerichtshof"
+   ]
+  },
+  {
+   "de": "IV-Stelle",
+   "fr": "office AI",
+   "avoid_de": [
+    "IV-Büro",
+    "IV-Amt"
+   ],
+   "avoid_fr": [
+    "bureau AI"
+   ]
+  },
+  {
+   "de": "gutgeheissen",
+   "fr": "admis"
+  },
+  {
+   "de": "abgewiesen",
+   "fr": "rejeté"
+  },
+  {
+   "de": "Nichteintreten",
+   "fr": "irrecevable"
+  },
+  {
+   "de": "Rückweisung",
+   "fr": "renvoi"
+  },
+  {
+   "de": "Beschwerde",
+   "fr": "recours",
+   "avoid_de": [
+    "Klage",
+    "Einspruch"
+   ]
+  },
+  {
+   "de": "Beschwerdeführer",
+   "fr": "recourant"
+  },
+  {
+   "de": "versicherte Person",
+   "fr": "personne assurée"
+  },
+  {
+   "de": "Unfallversicherer",
+   "fr": "assureur-accidents"
+  },
+  {
+   "de": "Invalidenrente",
+   "fr": "rente d'invalidité"
+  },
+  {
+   "de": "Hilflosenentschädigung",
+   "fr": "allocation pour impotent"
+  },
+  {
+   "de": "Arbeitsunfähigkeit",
+   "fr": "incapacité de travail"
+  },
+  {
+   "de": "Erwerbsunfähigkeit",
+   "fr": "incapacité de gain"
+  },
+  {
+   "de": "Invaliditätsgrad",
+   "fr": "taux d'invalidité"
+  },
+  {
+   "de": "Einkommensvergleich",
+   "fr": "comparaison des revenus"
+  },
+  {
+   "de": "versicherter Verdienst",
+   "fr": "gain assuré"
+  },
+  {
+   "de": "Fallabschluss",
+   "fr": "clôture du cas"
+  },
+  {
+   "de": "Beweiswert",
+   "fr": "valeur probante"
+  },
+  {
+   "de": "Gutachten",
+   "fr": "expertise"
+  },
+  {
+   "de": "Willkür",
+   "fr": "arbitraire"
+  },
+  {
+   "de": "Schadenminderungspflicht",
+   "fr": "obligation de réduire le dommage"
+  },
+  {
+   "de": "Rentenrevision",
+   "fr": "révision de la rente"
+  },
+  {
+   "de": "Vorinstanz",
+   "fr": "instance précédente"
+  },
+  {
+   "de": "Sachverhalt",
+   "fr": "état de fait"
+  },
+  {
+   "de": "Kognition",
+   "fr": "pouvoir d'examen"
+  },
+  {
+   "de": "Ergänzungsleistungen",
+   "fr": "prestations complémentaires"
+  },
+  {
+   "de": "Verfügung",
+   "fr": "décision"
+  },
+  {
+   "de": "Kostenlosigkeit",
+   "fr": "gratuité de la procédure"
+  },
+  {
+   "de": "guter Glaube",
+   "fr": "bonne foi",
+   "avoid_de": [
+    "gute Glaubwürdigkeit"
+   ]
+  },
+  {
+   "de": "grosse Härte",
+   "fr": "situation difficile"
+  },
+  {
+   "de": "Revision",
+   "fr": "révision"
+  },
+  {
+   "de": "Verwirkung",
+   "fr": "péremption"
+  },
+  {
+   "de": "Sozialversicherungsgericht",
+   "fr": "tribunal des assurances sociales"
+  }
+ ],
+ "abbreviations": [
+  {
+   "de": "UVG",
+   "fr": "LAA",
+   "note": "Unfallversicherungsgesetz"
+  },
+  {
+   "de": "ATSG",
+   "fr": "LPGA",
+   "note": "Allgemeiner Teil des Sozialversicherungsrechts"
+  },
+  {
+   "de": "UVV",
+   "fr": "OLAA",
+   "note": "Unfallversicherungsverordnung"
+  },
+  {
+   "de": "IVG",
+   "fr": "LAI",
+   "note": "Invalidenversicherung"
+  },
+  {
+   "de": "BGG",
+   "fr": "LTF",
+   "note": "Bundesgerichtsgesetz"
+  },
+  {
+   "de": "BVG",
+   "fr": "LPP",
+   "note": "berufliche Vorsorge"
+  },
+  {
+   "de": "KVG",
+   "fr": "LAMal",
+   "note": "Krankenversicherung"
+  },
+  {
+   "de": "VVG",
+   "fr": "LCA",
+   "note": "Versicherungsvertragsgesetz"
+  },
+  {
+   "de": "ELG",
+   "fr": "LPC",
+   "note": "Ergänzungsleistungen"
+  },
+  {
+   "de": "BV",
+   "fr": "Cst.",
+   "note": "Bundesverfassung"
+  },
+  {
+   "de": "LSE",
+   "fr": "ESS",
+   "note": "Lohnstrukturerhebung, Tabellenlohn (DE: LSE, FR: ESS)"
+  },
+  {
+   "de": "E.",
+   "fr": "consid.",
+   "note": "Erwägung / considérant, Verweis auf Erwägungen des Urteils"
+  },
+  {
+   "de": "Art.",
+   "fr": "art.",
+   "note": "Artikel"
+  },
+  {
+   "de": "Abs.",
+   "fr": "al.",
+   "note": "Absatz / alinéa"
+  },
+  {
+   "de": "lit.",
+   "fr": "let.",
+   "note": "Buchstabe / lettre"
+  }
+ ],
+ "forbidden": {
+  "de": [
+   {
+    "pattern": "\\bEinspr[uü]ch\\w*",
+    "reason": "Einsprache (Art. 52 ATSG)",
+    "hint": "Einsprache"
+   },
+   {
+    "pattern": "\\bErw\\.",
+    "reason": "E. is the Swiss consideration abbreviation"
+   },
+   {
+    "pattern": "\\bKlage\\b",
+    "reason": "Beschwerde for a social-insurance appeal (Klage only for direct actions, check manually)"
+   },
+   {
+    "pattern": "\\bGenfer Gerichtshof\\b",
+    "reason": "kantonales Gericht"
+   },
+   {
+    "pattern": "\\bBGE\\b",
+    "reason": "summaries never cite leading cases"
+   },
+   {
+    "pattern": "\\bconsid\\.",
+    "reason": "French abbreviation in a German text"
+   },
+   {
+    "pattern": "\\b(?:die|eine|diese|jene)\\s+Erlass\\b",
+    "reason": "Erlass is masculine",
+    "hint": "der Erlass"
+   },
+   {
+    "pattern": "\\bgute[rn]?\\s+Glaubwürdigkeit\\b",
+    "reason": "guter Glaube (bonne foi)",
+    "hint": "guter Glaube"
+   }
+  ],
+  "fr": [
+   {
+    "pattern": "\\bATF\\b|\\bDTF\\b",
+    "reason": "summaries never cite leading cases"
+   },
+   {
+    "pattern": "\\bErw\\.|\\bE\\. \\d",
+    "reason": "consid. is the French consideration abbreviation"
+   },
+   {
+    "pattern": "\\bEinsprache\\b|(?<![-\\w])(?<!Ersatzkasse )(?:UVG|ATSG)\\b(?![-\\w])",
+    "reason": "German abbreviation or term in a French text, use LAA, LPGA, opposition"
+   },
+   {
+    "pattern": "\\bobjection\\b",
+    "reason": "opposition"
+   },
+   {
+    "pattern": "\\bBGE\\b",
+    "reason": "summaries never cite leading cases, and FR would say ATF"
+   }
+  ]
+ },
+ "replace": {
+  "de": [
+   {
+    "pattern": "\\bErw\\.",
+    "repl": "E."
+   },
+   {
+    "pattern": "\\b(?:CNA|INSAI)\\b",
+    "repl": "Suva",
+    "when": "suva"
+   }
+  ],
+  "fr": [
+   {
+    "pattern": "\\b[Ll]['’]\\s*(?:CNA|INSAI)\\b",
+    "repl": "la Suva",
+    "when": "suva"
+   },
+   {
+    "pattern": "\\b(?:CNA|INSAI)\\b",
+    "repl": "Suva",
+    "when": "suva"
+   },
+   {
+    "pattern": "\\bErw\\.",
+    "repl": "consid."
+   },
+   {
+    "pattern": "\\bRSS\\b",
+    "repl": "ESS"
+   },
+   {
+    "pattern": "\\b((?:tables?|enquête|statistique|salaires?|valeurs?)\\b[^.;]{0,40}?)\\bLSE\\b",
+    "repl": "\\1ESS"
+   }
+  ]
+ }
+}
