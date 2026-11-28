@@ -60,7 +60,7 @@
   answer: enum[new_principle,clarification,settled_law_applied,fact_appraisal,procedural_only]
   model: apertus-v1-5-70b
   level: [new_principle, clarification]
-  status: candidate
+  status: dropped
 - id: CB1_suva_won
   hypothesis: H013
   batch: CB1                 # one call per row answers every CB1 field
@@ -70,8 +70,8 @@
     Hat die Suva im Ergebnis obsiegt? yes: ja; no: nein; not_applicable: Suva ist nicht Partei.
   answer: enum[yes,no,not_applicable]
   model: apertus-v1-5-70b
-  level: [no]
-  status: candidate
+  level: ["no"]
+  status: dropped
 - id: CB1_remand
   hypothesis: H019
   batch: CB1                 # one call per row answers every CB1 field
@@ -81,7 +81,7 @@
     Weist das Bundesgericht die Sache zur neuen Beurteilung an die Vorinstanz oder Verwaltung zurück?
   answer: bool
   model: apertus-v1-5-70b
-  status: candidate
+  status: dropped
 
 # Deterministic loop features.
 - id: F001

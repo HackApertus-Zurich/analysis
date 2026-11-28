@@ -13,3 +13,6 @@ iteration	hypothesis	feature	extraction_agreement	odds_ratio	or_ci_low	or_ci_hig
 12	H016	CB1_suva_role	6/10						dropped: extraction	290
 13	H017	CB1_branch	10/10	4.653	2.534	9.531	0.7504	0.7636	rejected	290
 14	H018	CB1_issue	10/10	2.769	1.363	5.215	0.7504	0.7683	kept	290
+15	H014	CB1_holding_type	5/10						dropped: extraction	290
+16	H013	CB1_suva_won	5/10						dropped: extraction	290
+17	H019	CB1_remand	5/10						dropped: extraction	290
