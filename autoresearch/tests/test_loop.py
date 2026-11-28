@@ -71,3 +71,16 @@ def test_curation_features_excluded_from_kept_set():
     cur = KEPT | {"id": "F903", "curation": True}
     row, ctx, _ = loop.evaluate(REGEX, [REGEX, KEPT, cur], _toy(), "9/10", 6)
     assert ctx["kept_set"] == "F901"
+
+
+def test_enum_level_selects_binary_column(monkeypatch):
+    df = _toy(6)
+    f = {"id": "F904", "kind": "llm", "inputs": ["full_text"], "question": "q", "answer": "enum[a,b,c]",
+         "model": "m", "level": ["a", "c"]}
+    vals = pd.Series(["a", "b", "c", None, "b", "a"], index=df["docket_number"], dtype=object)
+    monkeypatch.setattr(h, "read_llm_cache", lambda f, d: vals)
+    assert loop.feature_col(f, df).tolist() == [1, 0, 1, 0, 0, 1]
+    with pytest.raises(ValueError):
+        loop.feature_col(f | {"level": None}, df)
+    with pytest.raises(ValueError):
+        loop.feature_col(f | {"level": ["z"]}, df)

@@ -46,6 +46,32 @@ def _by_id(feats, fid):
     sys.exit(f"no feature {fid}")
 
 
+# ----------------------------------------------------------------------------- feature columns
+
+
+def feature_col(f: dict, df) -> "pd.Series":
+    """One binary/numeric column per feature. An enum feature needs `level: [a, b]` (pre-registered
+    in its hypothesis): the column is 1 when the answer is any listed level. `level` is outside both
+    the feature hash and the batch signature, so setting it never invalidates the LLM cache.
+    Unparsed answers (null) count as 0."""
+    m = h.compute_feature(f, df)
+    if m.shape[1] == 1:
+        return m.iloc[:, 0].fillna(0.0).rename(f["id"])
+    lv = f.get("level")
+    if not lv:
+        raise ValueError(f"{f['id']}: enum feature needs `level: [..]` to give one binary column")
+    cols = [f"{f['id']}={x}" for x in ([lv] if isinstance(lv, str) else lv)]
+    missing = set(cols) - set(m.columns)
+    if missing:
+        raise ValueError(f"{f['id']}: unknown level(s) {sorted(missing)}")
+    return m[cols].max(axis=1).rename(f["id"])
+
+
+def feature_matrix(feats: list[dict], df):
+    import pandas as pd
+    return pd.concat([feature_col(f, df) for f in feats], axis=1) if feats else pd.DataFrame(index=df.index)
+
+
 # ----------------------------------------------------------------------------- call accounting
 
 
@@ -110,8 +136,8 @@ def evaluate(f: dict, feats: list[dict], train, agree: str, iteration=None) -> t
     ctx = {"iteration": iteration, "feature": f["id"], "kept_set": kept_ids or "-"}
     if k / n < MIN_AGREE:
         return row | {"decision": "dropped: extraction"}, ctx, None
-    kept = h.build_matrix(kept_feats, train)
-    cand = h.compute_feature(f, train).iloc[:, 0].fillna(0.0)
+    kept = feature_matrix(kept_feats, train)
+    cand = feature_col(f, train)
     res = h.acceptance(kept, cand, train["y"])
     row |= {"odds_ratio": round(res["odds_ratio"], 3),
             "or_ci_low": round(res["or_ci"][0], 3), "or_ci_high": round(res["or_ci"][1], 3),
@@ -160,7 +186,8 @@ def cmd_spot(a):
     f = _by_id(h.load_features(), a.feature)
     col = f["inputs"][0]
     rng = np.random.default_rng(a.seed)
-    v = h.compute_feature(f, train).iloc[:, 0].fillna(0) > 0
+    v = feature_col(f, train) > 0
+    raw = h.read_llm_cache(f, train["docket_number"]).to_numpy() if f["kind"] == "llm" else None
     for lab in (1, 0):
         idx = np.flatnonzero(train["y"].to_numpy() == lab)
         # half fired, half not fired, so both false positives and misses are visible
@@ -175,12 +202,13 @@ def cmd_spot(a):
                 w = "PROBE: " + (_window(text, a.probe) or "no probe hit")
             if w is None:
                 w = re.sub(r"\s+", " ", text[: a.head])
-            print(f"[{'POS' if lab else 'UNL'}] {r['docket_number']} fired={bool(v.iloc[i])} :: {w}\n")
+            ans = f" answer={raw[i]}" if raw is not None else ""
+            print(f"[{'POS' if lab else 'UNL'}] {r['docket_number']} fired={bool(v.iloc[i])}{ans} :: {w}\n")
 
 
 def _kept_oof(train):
     feats = _kept(h.load_features())
-    X = h.build_matrix(feats, train)
+    X = feature_matrix(feats, train)
     return feats, h.oof_scores(X, train["y"]).mean(0)
 
 
