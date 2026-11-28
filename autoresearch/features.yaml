@@ -1,0 +1,198 @@
+# Feature definitions, the only file the loop edits. Empty until the loop adds candidates.
+# Example (see SPEC.md, Feature contract):
+#
+# - id: F007
+#   hypothesis: H007
+#   kind: llm                  # field | regex | llm
+#   inputs: [full_text]        # allowed: title, full_text, outcome, chamber, cited_decisions,
+#                              # appealed_court_raw, text_length, language
+#   question: >-
+#     Does the Federal Court decide a legal question that it describes as not yet settled, or
+#     change or clarify earlier case law? Answer yes or no.
+#   answer: bool               # bool | enum[a,b,...] | int
+#   model: apertus-v1-5-70b
+#   status: candidate          # candidate | kept | dropped
+#
+# kind regex adds `pattern: <regex>` (case-insensitive search in inputs[0]).
+# kind field reads inputs[0] directly.
+
+# Seed codebook CB1: run with `python -m autoresearch.extract CB1`.
+- id: CB1_suva_role
+  hypothesis: H016
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Welche Rolle hat die Suva (Schweizerische Unfallversicherungsanstalt) im Verfahren? appellant: Suva ist Beschwerdeführerin; respondent: Suva ist Beschwerdegegnerin; not_a_party: Suva ist nicht Partei.
+  answer: enum[appellant,respondent,not_a_party]
+  model: apertus-v1-5-70b
+  level: [appellant, respondent]
+  status: dropped
+- id: CB1_branch
+  hypothesis: H017
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Welcher Sozialversicherungszweig steht im Zentrum? UVG: Unfallversicherung; IVG: Invalidenversicherung; MVG: Militärversicherung; BVG: berufliche Vorsorge; other: anderes.
+  answer: enum[UVG,IVG,MVG,BVG,other]
+  model: apertus-v1-5-70b
+  level: [UVG]
+  status: dropped
+- id: CB1_issue
+  hypothesis: H018
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Welche Rechtsfrage steht im Zentrum? natural_causation: natürlicher Kausalzusammenhang; adequate_causation: adäquater Kausalzusammenhang; income_comparison: Einkommensvergleich (LSE/TA1); integrity_compensation: Integritätsentschädigung; daily_allowance: Taggeld; relapse_late_effect: Rückfall oder Spätfolgen; pension_revision: Rentenrevision; benefit_reduction: Leistungskürzung; recourse: Regress; procedure: Verfahrensfrage; other: anderes.
+  answer: enum[natural_causation,adequate_causation,income_comparison,integrity_compensation,daily_allowance,relapse_late_effect,pension_revision,benefit_reduction,recourse,procedure,other]
+  model: apertus-v1-5-70b
+  level: [natural_causation, adequate_causation]
+  status: kept
+- id: CB1_holding_type
+  hypothesis: H014
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Welche Art von Entscheid ist es? new_principle: neuer Rechtsgrundsatz; clarification: Klärung oder Präzisierung der Rechtsprechung; settled_law_applied: gefestigte Rechtsprechung angewendet; fact_appraisal: Sachverhalts- oder Beweiswürdigung; procedural_only: nur Verfahrensfragen.
+  answer: enum[new_principle,clarification,settled_law_applied,fact_appraisal,procedural_only]
+  model: apertus-v1-5-70b
+  level: [new_principle, clarification]
+  status: dropped
+- id: CB1_suva_won
+  hypothesis: H013
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Hat die Suva im Ergebnis obsiegt? yes: ja; no: nein; not_applicable: Suva ist nicht Partei.
+  answer: enum[yes,no,not_applicable]
+  model: apertus-v1-5-70b
+  level: ["no"]
+  status: dropped
+- id: CB1_remand
+  hypothesis: H019
+  batch: CB1                 # one call per row answers every CB1 field
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Weist das Bundesgericht die Sache zur neuen Beurteilung an die Vorinstanz oder Verwaltung zurück?
+  answer: bool
+  model: apertus-v1-5-70b
+  status: dropped
+
+# Deterministic loop features.
+- id: F001
+  hypothesis: H001
+  kind: regex
+  inputs: [title]
+  pattern: unfallversicherung|assurance-accidents|infortuni
+  answer: bool
+  status: kept
+- id: F002
+  hypothesis: H002
+  kind: regex
+  inputs: [outcome]
+  pattern: ^(approved|partial_approval|dismissed)$
+  answer: bool
+  status: kept
+- id: F003
+  hypothesis: H003
+  kind: regex
+  inputs: [full_text]
+  pattern: \A[\s\S]{0,3000}?(\bSuva\b|Unfallversicherungsanstalt|Caisse nationale suisse d.assurance|Fluhmattstrasse)
+  answer: bool
+  status: dropped
+- id: F004
+  hypothesis: H004
+  kind: regex
+  inputs: [full_text]
+  pattern: \A[\s\S]{8000}
+  answer: bool
+  status: dropped
+- id: F005
+  hypothesis: H005
+  kind: regex
+  inputs: [cited_decisions]
+  pattern: (?:\bBGE\b.*?){4}
+  answer: bool
+  status: kept
+- id: F006
+  hypothesis: H006
+  kind: regex
+  inputs: [language]
+  pattern: ^fr$
+  answer: bool
+  status: kept
+  curation: true            # language balance; reported in the profile, excluded from the deployed score
+- id: F007
+  hypothesis: H007
+  kind: regex
+  inputs: [full_text]
+  pattern: (an die (Vorinstanz|Beschwerdegegnerin|IV-Stelle|Suva)[^.]{0,80}zurückgewiesen|zurückgewiesen wird|(cause|affaire) est renvoyée|renvoie la cause|renvoyée? (à|au) (l'intimée|l'office|la CNA|tribunal))
+  answer: bool
+  status: dropped
+- id: F008
+  hypothesis: H008
+  kind: regex
+  inputs: [full_text]
+  pattern: (erkennt (das Bundesgericht|der Einzelrichter|die Einzelrichterin|die Präsidentin|der Präsident)|prononce)\s*:[\s\S]{0,700}?(zurückgewiesen|renvoyée|renvoie)
+  answer: bool
+  status: dropped
+- id: F009
+  hypothesis: H009
+  kind: regex
+  inputs: [full_text]
+  pattern: (?:(?:adäquat|Adäquanz|causalité adéquate|caractère adéquat)[\s\S]*?){3}
+  answer: bool
+  status: dropped
+- id: F010
+  hypothesis: H010
+  kind: regex
+  inputs: [full_text]
+  pattern: (?:(?:Integritätsentschädigung|atteinte à l.intégrité)[\s\S]*?){2}
+  answer: bool
+  status: dropped
+- id: F011
+  hypothesis: H011
+  kind: regex
+  inputs: [full_text]
+  pattern: (?:(?:Rückfall|Spätfolge|rechute|séquelles tardives)[\s\S]*?){2}
+  answer: bool
+  status: dropped
+- id: F012
+  hypothesis: H012
+  kind: regex
+  inputs: [full_text]
+  pattern: Art\. 6 Abs\. 2 UVG|art\. 6 al\. 2 LAA|unfallähnliche Körperschädigung|lésion corporelle assimilée|ungewöhnliche[nr]? äussere[nr]? Faktor|facteur extérieur (de caractère )?extraordinaire
+  answer: bool
+  status: dropped
+- id: F013
+  hypothesis: H014
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Stellt das Bundesgericht in diesem Urteil einen neuen Rechtsgrundsatz auf oder präzisiert oder ändert es seine bisherige Rechtsprechung (nicht bloss Anwendung gefestigter Rechtsprechung auf den Einzelfall)? Antworte mit yes oder no.
+  answer: bool
+  model: apertus-v1-5-70b
+  status: candidate
+- id: F014
+  hypothesis: H015
+  kind: llm
+  inputs: [full_text]
+  question: >-
+    Dreht sich der Streit wesentlich um den Beweiswert versicherungsinterner Arztberichte (Kreisarzt, versicherungsinterne Ärzte, médecin d'arrondissement) gegenüber externen Gutachten oder behandelnden Ärzten? Antworte mit yes oder no.
+  answer: bool
+  model: apertus-v1-5-70b
+  status: dropped
+- id: F015
+  hypothesis: H020
+  alias_of: CB1_issue          # reuses CB1_issue answers, own level
+  kind: llm
+  inputs: [full_text]
+  answer: enum[natural_causation,adequate_causation,income_comparison,integrity_compensation,daily_allowance,relapse_late_effect,pension_revision,benefit_reduction,recourse,procedure,other]
+  model: apertus-v1-5-70b
+  level: [income_comparison, pension_revision]
+  status: candidate

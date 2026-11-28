@@ -1,0 +1,22 @@
+iteration	feature	kept_set
+1	F001	-
+2	F002	F001
+3	F003	F001,F002
+4	F004	F001,F002
+5	F005	F001,F002
+6	F006	F001,F002,F005
+7	F007	F001,F002,F005,F006
+8	F008	F001,F002,F005,F006
+9	F009	F001,F002,F005,F006
+10	F010	F001,F002,F005,F006
+11	F011	F001,F002,F005,F006
+note	-	F001,F002,F005 (F006 excluded as curation from here on; deployable kept-set train CV PU-AUC 0.7504 [0.673, 0.825])
+12	CB1_suva_role	F001,F002,F005
+13	CB1_branch	F001,F002,F005
+14	CB1_issue	F001,F002,F005
+15	CB1_holding_type	CB1_issue,F001,F002,F005
+16	CB1_suva_won	CB1_issue,F001,F002,F005
+17	CB1_remand	CB1_issue,F001,F002,F005
+18	F012	CB1_issue,F001,F002,F005
+19	F014	CB1_issue,F001,F002,F005
+note	-	stop-rule amendment after iteration 19: "dropped: extraction" rows no longer count toward the 5 consecutive rejections, because they tested Apertus extraction, not the hypothesis
