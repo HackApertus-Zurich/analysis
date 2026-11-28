@@ -53,7 +53,11 @@ def feature_col(f: dict, df) -> "pd.Series":
     """One binary/numeric column per feature. An enum feature needs `level: [a, b]` (pre-registered
     in its hypothesis): the column is 1 when the answer is any listed level. `level` is outside both
     the feature hash and the batch signature, so setting it never invalidates the LLM cache.
-    Unparsed answers (null) count as 0."""
+    Unparsed answers (null) count as 0. `alias_of: <id>` reads another feature's cached answers
+    with this entry's own `level`, so a second level of one codebook field costs no calls."""
+    if f.get("alias_of"):
+        src = next(x for x in h.load_features() if x["id"] == f["alias_of"])
+        return feature_col(src | {"id": f["id"], "level": f.get("level")}, df)
     m = h.compute_feature(f, df)
     if m.shape[1] == 1:
         return m.iloc[:, 0].fillna(0.0).rename(f["id"])
@@ -94,6 +98,8 @@ def apertus_calls(f: dict, split: str = "train") -> int:
 
     0 for regex and field features. Raises when an llm feature has no run log, since the count
     is then unknown (cache filled outside `loop extract`)."""
+    if f.get("alias_of"):
+        return 0  # answers reused from the aliased feature; its row already counts the calls
     if f["kind"] != "llm":
         return 0
     p = runs_path(f)

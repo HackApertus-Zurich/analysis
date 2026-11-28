@@ -187,3 +187,12 @@
   answer: bool
   model: apertus-v1-5-70b
   status: candidate
+- id: F015
+  hypothesis: H020
+  alias_of: CB1_issue          # reuses CB1_issue answers, own level
+  kind: llm
+  inputs: [full_text]
+  answer: enum[natural_causation,adequate_causation,income_comparison,integrity_compensation,daily_allowance,relapse_late_effect,pension_revision,benefit_reduction,recourse,procedure,other]
+  model: apertus-v1-5-70b
+  level: [income_comparison, pension_revision]
+  status: candidate

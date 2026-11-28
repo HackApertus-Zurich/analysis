@@ -84,3 +84,15 @@ def test_enum_level_selects_binary_column(monkeypatch):
         loop.feature_col(f | {"level": None}, df)
     with pytest.raises(ValueError):
         loop.feature_col(f | {"level": ["z"]}, df)
+
+
+def test_alias_reads_source_cache_with_own_level(monkeypatch):
+    df = _toy(4)
+    src = {"id": "F905", "kind": "llm", "inputs": ["full_text"], "question": "q", "answer": "enum[a,b]",
+           "model": "m", "level": ["a"]}
+    alias = {"id": "F906", "alias_of": "F905", "kind": "llm", "inputs": ["full_text"], "level": ["b"]}
+    monkeypatch.setattr(h, "load_features", lambda: [src, alias])
+    vals = pd.Series(["a", "b", "b", None], index=df["docket_number"], dtype=object)
+    monkeypatch.setattr(h, "read_llm_cache", lambda f, d: vals)
+    assert loop.feature_col(alias, df).tolist() == [0, 1, 1, 0]
+    assert loop.apertus_calls(alias) == 0
