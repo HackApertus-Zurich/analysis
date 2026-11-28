@@ -35,7 +35,8 @@ def _train():
 
 
 def _kept(feats):
-    return [f for f in feats if f.get("status") == "kept"]
+    """Deployable kept set: curation-flagged features are reported in the profile but never scored."""
+    return [f for f in feats if f.get("status") == "kept" and not f.get("curation")]
 
 
 def _by_id(feats, fid):

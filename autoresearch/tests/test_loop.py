@@ -65,3 +65,9 @@ def test_apertus_calls_from_run_log():
     loop.log_run([f], "test", {"calls": 179, "aborted": False})
     assert loop.apertus_calls(f) == 293
     assert json.loads(loop.runs_path(f).read_text().splitlines()[0])["split"] == "train"
+
+
+def test_curation_features_excluded_from_kept_set():
+    cur = KEPT | {"id": "F903", "curation": True}
+    row, ctx, _ = loop.evaluate(REGEX, [REGEX, KEPT, cur], _toy(), "9/10", 6)
+    assert ctx["kept_set"] == "F901"
