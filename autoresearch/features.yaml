@@ -186,7 +186,7 @@
     Dreht sich der Streit wesentlich um den Beweiswert versicherungsinterner Arztberichte (Kreisarzt, versicherungsinterne Ärzte, médecin d'arrondissement) gegenüber externen Gutachten oder behandelnden Ärzten? Antworte mit yes oder no.
   answer: bool
   model: apertus-v1-5-70b
-  status: candidate
+  status: dropped
 - id: F015
   hypothesis: H020
   alias_of: CB1_issue          # reuses CB1_issue answers, own level

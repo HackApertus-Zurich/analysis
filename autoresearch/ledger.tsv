@@ -17,3 +17,4 @@ iteration	hypothesis	feature	extraction_agreement	odds_ratio	or_ci_low	or_ci_hig
 16	H013	CB1_suva_won	5/10						dropped: extraction	290
 17	H019	CB1_remand	5/10						dropped: extraction	290
 18	H012	F012	7/10						dropped: extraction	0
+19	H015	F014	7/10						dropped: extraction	290
