@@ -11,3 +11,6 @@ iteration	feature	kept_set
 10	F010	F001,F002,F005,F006
 11	F011	F001,F002,F005,F006
 note	-	F001,F002,F005 (F006 excluded as curation from here on; deployable kept-set train CV PU-AUC 0.7504 [0.673, 0.825])
+12	CB1_suva_role	F001,F002,F005
+13	CB1_branch	F001,F002,F005
+14	CB1_issue	F001,F002,F005
