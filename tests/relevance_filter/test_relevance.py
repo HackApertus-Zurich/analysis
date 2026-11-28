@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import relevance as R
+from relevance_filter import relevance as R
 
 
 @pytest.fixture(scope="module")
@@ -225,7 +225,7 @@ def test_atomic_cache_write(tmp_path, monkeypatch):
     def boom(src, dst):
         raise OSError("disk full")
 
-    monkeypatch.setattr(R.os, "replace", boom)
+    monkeypatch.setattr("common.llm.os.replace", boom)
     assert c2.judge(MSGS)["llm_error"]  # write failure is recorded, not raised
     leftovers = list((tmp_path / "b").rglob("*")) if (tmp_path / "b").exists() else []
     assert not [f for f in leftovers if f.is_file()]

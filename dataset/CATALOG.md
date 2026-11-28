@@ -27,8 +27,8 @@ Rows are sorted by `decision_date`, then `decision_id`.
 | Primary source | [voilaj/swiss-caselaw](https://huggingface.co/datasets/voilaj/swiss-caselaw) on Hugging Face, the bulk dataset of [OpenCaseLaw](https://opencaselaw.ch/cli/) |
 | Source file | `data/bger.parquet` at revision `35b17aa9c3fad71011b72f78f6ab79650ec0cf96` |
 | Source SHA-256 | `d2b2df1dedb05c62d91d834ddb6ba8084c31fae61a427fd4541a72ed35bb3711` |
-| Publication dates | Daily lists of new decisions on search.bger.ch for 2026-04-01 to 2026-06-30, in `src/snapshot/publication_lists.csv` |
-| Repaired texts | search.bger.ch document pages for 3 rows (`text_source = 'bger_html'`), in `src/snapshot/repairs.jsonl` |
+| Publication dates | Daily lists of new decisions on search.bger.ch for 2026-04-01 to 2026-06-30, in `src/dataset/snapshot/publication_lists.csv` |
+| Repaired texts | search.bger.ch document pages for 3 rows (`text_source = 'bger_html'`), in `src/dataset/snapshot/repairs.jsonl` |
 | Original publisher | Swiss Federal Supreme Court |
 | Licence declared by the source dataset | CC0-1.0 |
 
@@ -54,11 +54,11 @@ which the source dates 2026-06-04 and the court's list for that day does not con
 ## Reproduce
 
 ```bash
-uv run src/build_dataset.py
+uv run src/dataset/build_dataset.py
 ```
 
 A default run downloads the pinned source file (about 925 MB, cached in `~/.cache/bger-dataset`),
-reads the court data from `src/snapshot/`, and rewrites the dataset file. It contacts Hugging
+reads the court data from `src/dataset/snapshot/`, and rewrites the dataset file. It contacts Hugging
 Face alone. Two default runs give the SHA-256 above.
 
 | Option | Effect |

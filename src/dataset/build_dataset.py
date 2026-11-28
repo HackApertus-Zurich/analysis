@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["duckdb==2.0.1", "pyarrow==26.0.1"]
 # ///
-"""Build the Swiss Federal Supreme Court dataset: uv run src/build_dataset.py"""
+"""Build the Swiss Federal Supreme Court dataset: uv run src/dataset/build_dataset.py"""
 import argparse
 import collections
 import csv
@@ -35,9 +35,9 @@ SHA256 = "d2b2df1dedb05c62d91d834ddb6ba8084c31fae61a427fd4541a72ed35bb3711"
 COURT = "https://search.bger.ch/ext/eurospider/live/de/php/aza/http/"
 COURT_DELAY = 2.0
 ATTEMPTS = 4
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 # Court data kept with the code, because search.bger.ch blocks automated clients at times.
-SNAPSHOT = ROOT / "src" / "snapshot"
+SNAPSHOT = ROOT / "src" / "dataset" / "snapshot"
 SNAPSHOT_DAYS = (dt.date(2026, 4, 1), dt.date(2026, 6, 30))
 
 LIST_HEADER = re.compile(
